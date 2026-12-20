@@ -56,3 +56,20 @@ Backend: http://localhost:5000
 ## Architecture
 
 See [Architecture Documentation](docs/architecture.md).
+
+## Database Setup
+
+TaskForge uses PostgreSQL with Prisma ORM.
+
+1. Create a PostgreSQL database.
+2. Configure DATABASE_URL in server/.env.
+3. Navigate to the server directory.
+4. Apply migrations using npm run db:deploy.
+5. Generate Prisma Client using npm run db:generate.
+
+## Database Management
+
+- npm run db:migrate - Development migrations
+- npm run db:deploy - Apply existing migrations
+- npm run db:studio - Open Prisma Studio
+- npm run db:generate - Generate Prisma Client
