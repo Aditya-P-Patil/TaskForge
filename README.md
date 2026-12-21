@@ -73,3 +73,37 @@ TaskForge uses PostgreSQL with Prisma ORM.
 - npm run db:deploy - Apply existing migrations
 - npm run db:studio - Open Prisma Studio
 - npm run db:generate - Generate Prisma Client
+
+## Authentication
+
+TaskForge implements a full-stack authentication system
+using JWT access tokens and rotating refresh tokens.
+
+### Implemented Features
+
+- User registration and login
+- bcrypt password hashing
+- Short-lived JWT access tokens
+- HTTP-only refresh token cookies
+- SHA-256 refresh token hashing
+- Transaction-based refresh token rotation
+- Logout and refresh session revocation
+- Logout from all devices API
+- Protected backend endpoints
+- Zod request and form validation
+- Redux Toolkit authentication state
+- Axios request and response interceptors
+- Single-flight token refresh coordination
+- Session restoration after browser reload
+- Protected and guest-only frontend routes
+- Responsive authentication pages
+- Reusable dashboard layout
+
+### Security
+
+Access tokens are stored in frontend memory.
+Refresh tokens are stored in HTTP-only cookies,
+and only their hashes are persisted in PostgreSQL.
+
+Additional production security hardening and automated
+testing are planned for later development phases.
