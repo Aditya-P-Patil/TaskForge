@@ -1,0 +1,60 @@
+import jwt from 'jsonwebtoken';
+import { randomBytes, createHash } from 'node:crypto';
+import { env } from '../config/env.js';
+
+export const generateAccessToken = (
+    userId: string
+): string => {
+    return jwt.sign(
+        { sub: userId },
+        env.JWT_ACCESS_SECRET,
+        {
+            algorithm: 'HS256',
+            expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+            issuer: 'taskforge',
+            audience: 'taskforge-client'
+        }
+    );
+};
+
+export const verifyAccessToken = (
+    token: string
+): string => {
+    const payload = jwt.verify(
+        token,
+        env.JWT_ACCESS_SECRET,
+        {
+            algorithms: ['HS256'],
+            issuer: 'taskforge',
+            audience: 'taskforge-client'
+        }
+    );
+
+    if (
+        typeof payload === 'string' ||
+        typeof payload.sub !== 'string'
+    ) {
+        throw new Error('Invalid token payload');
+    }
+
+    return payload.sub;
+};
+
+export const generateRefreshToken = (): string => {
+    return randomBytes(32).toString('hex');
+};
+
+export const hashRefreshToken = (
+    token: string
+): string => {
+    return createHash('sha256')
+        .update(token)
+        .digest('hex');
+};
+
+export const getRefreshTokenExpiry = (): Date => {
+    return new Date(
+        Date.now() +
+        env.REFRESH_TOKEN_EXPIRES_IN * 1000
+    );
+};

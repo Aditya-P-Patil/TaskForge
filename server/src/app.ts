@@ -1,14 +1,35 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+
 import prisma from './config/database.js';
+import { env } from './config/env.js';
+
+import { errorHandler } from './middleware/error.middleware.js';
+import { notFound } from './middleware/notFound.middleware.js';
+import { apiLimiter } from './middleware/rateLimit.middleware.js';
+
+import authRoutes from './modules/auth/auth.routes.js';
 
 const app = express();
 
+app.disable('x-powered-by');
+
+app.use(helmet());
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173'
+    origin: env.CLIENT_URL,
+    credentials: true
 }));
 
-app.use(express.json());
+app.use('/api', apiLimiter);
+
+app.use(express.json({
+    limit: '100kb'
+}));
+
+app.use(cookieParser());
 
 app.get('/api/health', (req, res) => {
     res.status(200).json({
@@ -27,6 +48,7 @@ app.get('/api/health/db', async (req, res) => {
             message: 'Database connection is healthy',
             timestamp: new Date().toISOString()
         });
+
     } catch (error) {
         console.error('Database health check failed:', error);
 
@@ -37,5 +59,10 @@ app.get('/api/health/db', async (req, res) => {
         });
     }
 });
+
+app.use('/api/auth', authRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;

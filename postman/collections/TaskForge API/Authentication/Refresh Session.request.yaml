@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/refresh"
+method: POST
+headers:
+  Origin: http://localhost:5173
+  Cookie: taskforge_refresh=c296139b11b72ae7a18dca8ec0c7534fc85fabf6fa810b162367b91c07aa1008
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+          const response = pm.response.json();
+
+          pm.collectionVariables.set(
+              "accessToken",
+              response.data.accessToken
+          );
+      }
+    language: text/javascript
+settings:
+  disableCookies: false
+order: 4000

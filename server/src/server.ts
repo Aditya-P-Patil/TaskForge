@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import app from './app.js';
 
 import {
@@ -6,7 +5,9 @@ import {
     disconnectDatabase
 } from './config/database.js';
 
-const PORT = Number(process.env.PORT) || 5000;
+import { env } from './config/env.js';
+
+const PORT = env.PORT;
 
 const startServer = async () => {
     try {

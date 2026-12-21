@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+  Origin: http://localhost:5173
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"aditya@example.com\",\r
+
+    \    \"password\": \"TaskForge@123\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+          const response = pm.response.json();
+
+          pm.collectionVariables.set(
+              "accessToken",
+              response.data.accessToken
+          );
+      }
+    language: text/javascript
+settings:
+  disableCookies: false
+order: 2000
