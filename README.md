@@ -157,3 +157,41 @@ users to organize teams and collaborate independently.
 - Secure token lifecycle management
 - REST API design
 - Request validation and error handling
+
+## Role-Based Access Control (RBAC)
+
+TaskForge implements workspace-level role-based access control
+with centralized permission policies on both the frontend and backend.
+
+### Workspace Roles
+
+- **OWNER:** Full workspace control, including deletion and role management.
+- **ADMIN:** Manage workspace settings, invitations, managers and members.
+- **MANAGER:** Intended to manage projects, tasks and team assignments.
+- **MEMBER:** Participate in workspace activities and collaborate on tasks.
+
+### Implemented Features
+
+- Centralized permission definitions
+- Workspace-specific role authorization
+- Member promotion and demotion
+- Role-aware frontend controls
+- Protection against privilege escalation
+- Protection against self-role modification
+- Owner role protection
+- Database-backed permission verification
+- Transaction-based role modification
+- Immediate backend enforcement of updated permissions
+
+### Security
+
+All sensitive operations are authorized on the backend.
+Frontend permission checks improve user experience but are
+not treated as a security boundary.
+
+Workspace transactions and PostgreSQL row-level locking
+are used to coordinate sensitive membership operations.
+
+Permissions for upcoming project, task and collaboration
+modules have been defined and will be enforced as those
+modules are implemented.

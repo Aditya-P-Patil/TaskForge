@@ -5,7 +5,8 @@ import * as workspaceService
 
 import type {
     CreateWorkspaceInput,
-    UpdateWorkspaceInput
+    UpdateWorkspaceInput,
+    UpdateMemberRoleInput
 } from './workspace.types.js';
 
 import {
@@ -247,5 +248,36 @@ export const removeWorkspaceMemberController: RequestHandler =
         res.status(200).json({
             success: true,
             message: 'Workspace member removed successfully'
+        });
+    };
+
+export const updateMemberRoleController: RequestHandler =
+    async (req, res) => {
+
+        const actorId =
+            getAuthenticatedUserId(req.userId);
+
+        const workspaceId =
+            parseWorkspaceId(req.params.id);
+
+        const targetUserId =
+            parseMemberId(req.params.userId);
+
+        const input: UpdateMemberRoleInput = req.body;
+
+        const member =
+            await workspaceService.updateMemberRole(
+                workspaceId,
+                actorId,
+                targetUserId,
+                input
+            );
+
+        res.status(200).json({
+            success: true,
+            message: 'Member role updated successfully',
+            data: {
+                member
+            }
         });
     };

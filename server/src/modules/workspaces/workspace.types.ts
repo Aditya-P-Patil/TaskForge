@@ -2,7 +2,8 @@ import type { z } from 'zod';
 
 import type {
     createWorkspaceSchema,
-    updateWorkspaceSchema
+    updateWorkspaceSchema,
+    updateMemberRoleSchema
 } from './workspace.schema.js';
 
 export type CreateWorkspaceInput =
@@ -10,3 +11,6 @@ export type CreateWorkspaceInput =
 
 export type UpdateWorkspaceInput =
     z.infer<typeof updateWorkspaceSchema>;
+
+export type UpdateMemberRoleInput =
+    z.infer<typeof updateMemberRoleSchema>;

@@ -84,3 +84,53 @@ selection. Workspace selection is persisted per user.
 
 The frontend uses role-aware controls, while the backend
 remains responsible for enforcing authorization.
+
+## Role-Based Access Control Architecture
+
+TaskForge uses workspace-scoped RBAC. A user can have
+different roles in different workspaces.
+
+Roles are stored in the WorkspaceMember table rather
+than directly in the User model or access token.
+
+### Backend Authorization
+
+- workspace.permissions.ts defines the permission policy.
+- workspace.authorization.ts provides reusable authorization functions.
+- Service functions enforce membership and permission checks.
+- Repository functions perform workspace-scoped database operations.
+
+### Authorization Flow
+
+1. Authenticate the incoming request.
+2. Start a workspace transaction for sensitive operations.
+3. Verify the user's workspace membership.
+4. Retrieve the user's current role.
+5. Validate the required permission.
+6. Apply role hierarchy and business rules.
+7. Execute the database operation.
+8. Return the response.
+
+### Member Role Modification
+
+PATCH /api/workspaces/:id/members/:userId/role
+
+Role modification validates both the target's current role
+and the proposed new role.
+
+Administrators cannot manage other administrators or
+grant administrator privileges.
+
+The owner role cannot be assigned or modified through
+the member role modification endpoint.
+
+### Frontend Authorization
+
+The workspacePermissions.ts utility mirrors backend
+permission policies to conditionally display UI actions.
+
+The backend remains the authoritative security boundary.
+
+Role changes are reflected when workspace data is refreshed.
+Real-time permission synchronization will be implemented
+during the Socket.IO integration phase.

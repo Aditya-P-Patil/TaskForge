@@ -21,3 +21,6 @@ variables:
   - key: invitationId
     value: ""
     disabled: false
+  - key: targetUserId
+    value: ""
+    disabled: false

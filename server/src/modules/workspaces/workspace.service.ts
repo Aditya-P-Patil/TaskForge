@@ -3,15 +3,17 @@ import * as workspaceRepository
 
 import type {
     CreateWorkspaceInput,
-    UpdateWorkspaceInput
+    UpdateWorkspaceInput,
+    UpdateMemberRoleInput
 } from './workspace.types.js';
 
 import { AppError } from '../../utils/AppError.js';
 
 import {
     requireMembership,
-    requireRole,
-    canRemoveMember
+    requirePermission,
+    canRemoveMember,
+    canChangeMemberRole
 } from './workspace.authorization.js';
 
 export const createWorkspace = async (
@@ -93,9 +95,9 @@ export const updateWorkspace = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 membership.role,
-                ['OWNER', 'ADMIN']
+                'WORKSPACE_UPDATE'
             );
 
             const workspace =
@@ -132,9 +134,9 @@ export const deleteWorkspace = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 membership.role,
-                ['OWNER']
+                'WORKSPACE_DELETE'
             );
 
             return workspaceRepository.deleteWorkspace(
@@ -155,12 +157,17 @@ export const getWorkspaceMembers = async (
 
         async tx => {
 
-            requireMembership(
+            const membership = requireMembership(
                 await workspaceRepository.findMembership(
                     workspaceId,
                     userId,
                     tx
                 )
+            );
+
+            requirePermission(
+                membership.role,
+                'MEMBER_VIEW'
             );
 
             return workspaceRepository.findWorkspaceMembers(
@@ -190,9 +197,9 @@ export const removeWorkspaceMember = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 actor.role,
-                ['OWNER', 'ADMIN']
+                'MEMBER_REMOVE'
             );
 
             if (actorId === targetUserId) {
@@ -229,6 +236,76 @@ export const removeWorkspaceMember = async (
             return workspaceRepository.deleteWorkspaceMember(
                 workspaceId,
                 targetUserId,
+                tx
+            );
+        }
+    );
+};
+
+export const updateMemberRole = async (
+    workspaceId: string,
+    actorId: string,
+    targetUserId: string,
+    input: UpdateMemberRoleInput
+) => {
+
+    return workspaceRepository.withWorkspaceTransaction(
+        workspaceId,
+
+        async tx => {
+
+            const actor = requireMembership(
+                await workspaceRepository.findMembership(
+                    workspaceId,
+                    actorId,
+                    tx
+                )
+            );
+
+            requirePermission(
+                actor.role,
+                'MEMBER_ROLE_UPDATE'
+            );
+
+            if (actorId === targetUserId) {
+                throw new AppError(
+                    'You cannot modify your own role',
+                    400,
+                    'SELF_ROLE_UPDATE_NOT_ALLOWED'
+                );
+            }
+
+            const target =
+                await workspaceRepository.findMembership(
+                    workspaceId,
+                    targetUserId,
+                    tx
+                );
+
+            if (!target) {
+                throw new AppError(
+                    'Workspace member not found',
+                    404,
+                    'MEMBER_NOT_FOUND'
+                );
+            }
+
+            if (!canChangeMemberRole(
+                actor.role,
+                target.role,
+                input.role
+            )) {
+                throw new AppError(
+                    'You cannot perform this role change',
+                    403,
+                    'ROLE_UPDATE_FORBIDDEN'
+                );
+            }
+
+            return workspaceRepository.updateWorkspaceMemberRole(
+                workspaceId,
+                targetUserId,
+                input.role,
                 tx
             );
         }

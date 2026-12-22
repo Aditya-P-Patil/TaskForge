@@ -37,6 +37,10 @@ import {
     getApiErrorMessage
 } from '../../utils/apiError';
 
+import {
+    hasPermission
+} from '../../utils/workspacePermissions';
+
 import type {
     Workspace
 } from '../../types/workspace.types';
@@ -251,14 +255,24 @@ function WorkspaceDetails({
         );
     }
 
-    const canManage =
-        workspace.role === 'OWNER' ||
-        workspace.role === 'ADMIN';
-
     const tabs: Tab[] = ['Overview', 'Members'];
 
-    if (canManage) {
-        tabs.push('Invitations', 'Settings');
+    if (
+        hasPermission(
+            workspace.role,
+            'INVITATION_VIEW'
+        )
+    ) {
+        tabs.push('Invitations');
+    }
+
+    if (
+        hasPermission(
+            workspace.role,
+            'WORKSPACE_UPDATE'
+        )
+    ) {
+        tabs.push('Settings');
     }
 
     const visibleTab = tabs.includes(activeTab)

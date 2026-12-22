@@ -38,3 +38,13 @@ export const updateWorkspaceSchema = z.object({
 );
 
 export const memberIdSchema = z.uuid();
+
+export const updateMemberRoleSchema = z.object({
+
+    role: z.enum([
+        'ADMIN',
+        'MANAGER',
+        'MEMBER'
+    ])
+
+}).strict();

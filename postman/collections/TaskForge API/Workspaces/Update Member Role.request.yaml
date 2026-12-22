@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{targetUserId}}/role"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"role\": \"MANAGER\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 8000

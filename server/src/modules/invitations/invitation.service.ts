@@ -6,7 +6,7 @@ import * as workspaceRepository
 
 import {
     requireMembership,
-    requireRole,
+    requirePermission,
     canInviteRole
 } from '../workspaces/workspace.authorization.js';
 
@@ -42,9 +42,9 @@ export const createInvitation = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 actor.role,
-                ['OWNER', 'ADMIN']
+                'INVITATION_CREATE'
             );
 
             if (!canInviteRole(actor.role, input.role)) {
@@ -147,9 +147,9 @@ export const getWorkspaceInvitations = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 actor.role,
-                ['OWNER', 'ADMIN']
+                'INVITATION_VIEW'
             );
 
             await invitationRepository.expirePendingInvitations(
@@ -334,9 +334,9 @@ export const revokeInvitation = async (
                 )
             );
 
-            requireRole(
+            requirePermission(
                 actor.role,
-                ['OWNER', 'ADMIN']
+                'INVITATION_REVOKE'
             );
 
             const invitation =

@@ -7,7 +7,9 @@ import type {
     WorkspacesResponse,
     DeleteWorkspaceResponse,
     WorkspaceMembersResponse,
-    RemoveMemberResponse
+    RemoveMemberResponse,
+    UpdateMemberRoleInput,
+    UpdateMemberRoleResponse
 } from '../types/workspace.types';
 
 export const getWorkspaces = async () => {
@@ -91,6 +93,21 @@ export const removeWorkspaceMember = async (
     const response =
         await api.delete<RemoveMemberResponse>(
             `/workspaces/${workspaceId}/members/${userId}`
+        );
+
+    return response.data;
+};
+
+export const updateWorkspaceMemberRole = async (
+    workspaceId: string,
+    userId: string,
+    input: UpdateMemberRoleInput
+) => {
+
+    const response =
+        await api.patch<UpdateMemberRoleResponse>(
+            `/workspaces/${workspaceId}/members/${userId}/role`,
+            input
         );
 
     return response.data;

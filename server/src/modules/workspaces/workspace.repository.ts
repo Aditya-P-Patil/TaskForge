@@ -1,7 +1,8 @@
 import prisma from '../../config/database.js';
 
 import type {
-    Prisma
+    Prisma,
+    WorkspaceRole
 } from '../../generated/prisma/client.js';
 
 import type {
@@ -224,6 +225,44 @@ export const deleteWorkspaceMember = async (
         select: {
             id: true,
             userId: true
+        }
+    });
+};
+
+export const updateWorkspaceMemberRole = async (
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    db: Prisma.TransactionClient
+) => {
+
+    return db.workspaceMember.update({
+
+        where: {
+            workspaceId_userId: {
+                workspaceId,
+                userId
+            }
+        },
+
+        data: {
+            role
+        },
+
+        select: {
+            id: true,
+            userId: true,
+            role: true,
+            joinedAt: true,
+
+            user: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    avatarUrl: true
+                }
+            }
         }
     });
 };

@@ -83,3 +83,18 @@ export interface RemoveMemberResponse {
     success: boolean;
     message: string;
 }
+
+export type AssignableWorkspaceRole =
+    Exclude<WorkspaceRole, 'OWNER'>;
+
+export interface UpdateMemberRoleInput {
+    role: AssignableWorkspaceRole;
+}
+
+export interface UpdateMemberRoleResponse {
+    success: boolean;
+    message: string;
+    data: {
+        member: WorkspaceMember;
+    };
+}

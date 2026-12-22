@@ -9,7 +9,8 @@ import {
     UserMinus,
     UserPlus,
     RefreshCw,
-    LoaderCircle
+    LoaderCircle,
+    ShieldCheck
 } from 'lucide-react';
 
 import Button from '../ui/Button';
@@ -19,6 +20,9 @@ import WorkspaceRoleBadge
 
 import RemoveMemberModal
     from './RemoveMemberModal';
+
+import ChangeMemberRoleModal
+    from './ChangeMemberRoleModal';
 
 import type {
     Workspace,
@@ -35,7 +39,9 @@ import {
 
 import {
     canManageWorkspace,
-    canRemoveMember
+    canRemoveMember,
+    canChangeMemberRole,
+    getAssignableRoles
 } from '../../utils/workspacePermissions';
 
 interface Props {
@@ -65,6 +71,9 @@ export default function WorkspaceMembers({
     const [reload, setReload] = useState(0);
 
     const [selectedMember, setSelectedMember] =
+        useState<WorkspaceMember | null>(null);
+
+    const [roleMember, setRoleMember] =
         useState<WorkspaceMember | null>(null);
 
     useEffect(() => {
@@ -128,6 +137,24 @@ export default function WorkspaceMembers({
         onMembersChanged();
     };
 
+    const handleRoleUpdated = (
+        updatedMember: WorkspaceMember
+    ) => {
+
+        setMembers(previous =>
+            previous.map(member =>
+                member.userId === updatedMember.userId
+                    ? updatedMember
+                    : member
+            )
+        );
+
+        setRoleMember(null);
+
+        refreshMembers();
+        onMembersChanged();
+    };
+
     const filteredMembers = members.filter(member => {
 
         const query = search.trim().toLowerCase();
@@ -168,7 +195,10 @@ export default function WorkspaceMembers({
                     <Button
                         variant="secondary"
                         disabled={isLoading}
-                        onClick={refreshMembers}
+                        onClick={() => {
+                            refreshMembers();
+                            onMembersChanged();
+                        }}
                         aria-label="Refresh members"
                     >
                         <RefreshCw size={17} />
@@ -301,6 +331,19 @@ export default function WorkspaceMembers({
                                         member.user.id
                                     );
 
+                                const canChangeRole =
+                                    getAssignableRoles(workspace.role).some(
+                                        newRole =>
+                                            newRole !== member.role &&
+                                            canChangeMemberRole(
+                                                workspace.role,
+                                                member.role,
+                                                newRole,
+                                                userId,
+                                                member.userId
+                                            )
+                                    );
+
                                 const initials =
                                     member.user.name
                                         .split(' ')
@@ -381,6 +424,30 @@ export default function WorkspaceMembers({
 
                                         </div>
 
+                                        {canChangeRole && (
+
+                                            <button
+                                                type="button"
+                                                title="Change member role"
+                                                aria-label={
+                                                    `Change role of ${member.user.name}`
+                                                }
+                                                onClick={() =>
+                                                    setRoleMember(member)
+                                                }
+                                                className="cursor-pointer
+                   rounded-lg p-2
+                   text-slate-500
+                   hover:bg-indigo-500/10
+                   hover:text-indigo-400"
+                                            >
+
+                                                <ShieldCheck size={19} />
+
+                                            </button>
+
+                                        )}
+
                                         {canRemove && (
 
                                             <button
@@ -424,6 +491,19 @@ export default function WorkspaceMembers({
                     member={selectedMember}
                     onClose={() => setSelectedMember(null)}
                     onRemoved={handleRemoved}
+                />
+
+            )}
+
+            {roleMember && (
+
+                <ChangeMemberRoleModal
+                    workspaceId={workspace.id}
+                    actorId={userId}
+                    actorRole={workspace.role}
+                    member={roleMember}
+                    onClose={() => setRoleMember(null)}
+                    onUpdated={handleRoleUpdated}
                 />
 
             )}

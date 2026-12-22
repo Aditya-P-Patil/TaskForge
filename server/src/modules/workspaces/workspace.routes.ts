@@ -7,12 +7,14 @@ import {
     updateWorkspaceController,
     deleteWorkspaceController,
     getWorkspaceMembersController,
-    removeWorkspaceMemberController
+    removeWorkspaceMemberController,
+    updateMemberRoleController
 } from './workspace.controller.js';
 
 import {
     createWorkspaceSchema,
-    updateWorkspaceSchema
+    updateWorkspaceSchema,
+    updateMemberRoleSchema
 } from './workspace.schema.js';
 
 import {
@@ -72,6 +74,12 @@ router.get(
 router.delete(
     '/:id/members/:userId',
     removeWorkspaceMemberController
+);
+
+router.patch(
+    '/:id/members/:userId/role',
+    validate(updateMemberRoleSchema),
+    updateMemberRoleController
 );
 
 router.post(
