@@ -1,3 +1,23 @@
 $kind: collection
 variables:
-  baseUrl: ""
+  - key: baseUrl
+    value: ""
+    disabled: false
+  - key: accessToken
+    secret: true
+    disabled: false
+  - key: workspaceId
+    value: ""
+    disabled: false
+  - key: targetUserId
+    value: ""
+    disabled: false
+  - key: deleteWorkspaceId
+    value: ""
+    disabled: false
+  - key: invitationToken
+    value: ""
+    disabled: false
+  - key: invitationId
+    value: ""
+    disabled: false

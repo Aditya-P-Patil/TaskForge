@@ -1,3 +1,9 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import CreateWorkspaceModal
+    from '../components/workspaces/CreateWorkspaceModal';
+
 import {
     Users,
     FolderKanban,
@@ -39,6 +45,16 @@ export default function DashboardPage() {
     const user = useAppSelector(
         state => state.auth.user
     );
+
+    const {
+        workspaces,
+        isLoading,
+        error
+    } = useAppSelector(state => state.workspaces);
+
+    const navigate = useNavigate();
+
+    const [showModal, setShowModal] = useState(false);
 
     const firstName = user?.name.trim().split(/\s+/)[0];
 
@@ -87,14 +103,26 @@ export default function DashboardPage() {
                             {stat.label}
                         </p>
 
-                        <h2 className="mt-1 text-3xl
-                                       font-bold">
-                            —
+                        <h2 className="mt-1 text-3xl font-bold">
+
+                            {stat.label === 'Workspaces'
+                                ? isLoading
+                                    ? '...'
+                                    : error
+                                        ? '—'
+                                        : workspaces.length
+                                : '—'}
+
                         </h2>
 
-                        <p className="mt-2 text-xs
-                                      text-slate-500">
-                            Coming soon
+                        <p className="mt-2 text-xs text-slate-500">
+
+                            {stat.label === 'Workspaces'
+                                ? error
+                                    ? 'Unable to load workspaces'
+                                    : 'Your joined workspaces'
+                                : 'Coming soon'}
+
                         </p>
 
                     </div>
@@ -118,7 +146,11 @@ export default function DashboardPage() {
                 </div>
 
                 <h2 className="mt-5 text-xl font-semibold">
-                    Create your first workspace
+
+                    {workspaces.length === 0
+                        ? 'Create your first workspace'
+                        : 'Manage your workspaces'}
+
                 </h2>
 
                 <p className="mx-auto mt-2 max-w-md
@@ -129,19 +161,34 @@ export default function DashboardPage() {
 
                 </p>
 
-                <Button
-                    disabled
-                    className="mx-auto mt-6"
-                >
-                    Create workspace
-                    <ArrowRight size={17} />
-                </Button>
+                <div className="mt-6 flex flex-wrap
+                justify-center gap-3">
 
-                <p className="mt-3 text-xs text-slate-500">
-                    Workspace management is coming soon.
-                </p>
+                    <Button
+                        onClick={() => setShowModal(true)}
+                    >
+                        Create workspace
+                        <ArrowRight size={17} />
+                    </Button>
+
+                    {workspaces.length > 0 && (
+                        <Button
+                            variant="secondary"
+                            onClick={() => navigate('/workspaces')}
+                        >
+                            View workspaces
+                        </Button>
+                    )}
+
+                </div>
 
             </section>
+            
+            {showModal && (
+                <CreateWorkspaceModal
+                    onClose={() => setShowModal(false)}
+                />
+            )}
 
         </div>
     );

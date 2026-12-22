@@ -14,6 +14,15 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 
+import WorkspacesPage
+    from './pages/workspaces/WorkspacesPage';
+
+import WorkspaceDetailsPage
+    from './pages/workspaces/WorkspaceDetailsPage';
+
+import InvitePage
+    from './pages/invitations/InvitePage';
+
 function App() {
 
     return (
@@ -22,6 +31,11 @@ function App() {
             <Route
                 path="/"
                 element={<Navigate to="/dashboard" replace />}
+            />
+
+            <Route
+                path="/invite"
+                element={<InvitePage />}
             />
 
             <Route element={<GuestRoute />}>
@@ -49,6 +63,16 @@ function App() {
                     <Route
                         path="/dashboard"
                         element={<DashboardPage />}
+                    />
+
+                    <Route
+                        path="/workspaces"
+                        element={<WorkspacesPage />}
+                    />
+
+                    <Route
+                        path="/workspaces/:workspaceId"
+                        element={<WorkspaceDetailsPage />}
                     />
 
                 </Route>

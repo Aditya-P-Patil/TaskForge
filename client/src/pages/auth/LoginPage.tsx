@@ -23,6 +23,10 @@ import {
 import { useAppDispatch } from '../../hooks/useRedux';
 import { getApiErrorMessage } from '../../utils/apiError';
 
+import {
+    getPostLoginPath
+} from '../../utils/invitationToken';
+
 export default function LoginPage() {
 
     const dispatch = useAppDispatch();
@@ -54,7 +58,7 @@ export default function LoginPage() {
 
             toast.success('Welcome back!');
 
-            navigate('/dashboard', {
+            navigate(getPostLoginPath(), {
                 replace: true
             });
 

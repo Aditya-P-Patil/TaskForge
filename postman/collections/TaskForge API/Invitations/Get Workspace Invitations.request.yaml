@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/invitations"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 2000

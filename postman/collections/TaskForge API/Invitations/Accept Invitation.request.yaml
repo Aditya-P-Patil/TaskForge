@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/invitations/accept"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"token\": \"{{invitationToken}}\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 3000

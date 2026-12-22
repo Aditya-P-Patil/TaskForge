@@ -5,6 +5,10 @@ import {
 
 import { useAppSelector } from '../hooks/useRedux';
 
+import {
+    getPostLoginPath
+} from '../utils/invitationToken';
+
 export default function GuestRoute() {
 
     const accessToken = useAppSelector(
@@ -12,7 +16,12 @@ export default function GuestRoute() {
     );
 
     if (accessToken) {
-        return <Navigate to="/dashboard" replace />;
+        return (
+            <Navigate
+                to={getPostLoginPath()}
+                replace
+            />
+        );
     }
 
     return <Outlet />;

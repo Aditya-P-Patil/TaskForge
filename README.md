@@ -107,3 +107,53 @@ and only their hashes are persisted in PostgreSQL.
 
 Additional production security hardening and automated
 testing are planned for later development phases.
+
+
+## Workspace Management
+
+TaskForge supports multi-tenant workspaces that allow
+users to organize teams and collaborate independently.
+
+### Features
+
+- Create, view, update and delete workspaces.
+- Create and join multiple workspaces.
+- Automatic owner membership during workspace creation.
+- Workspace switching with persistent selection.
+- Workspace-specific roles and permissions.
+- Team member listing, searching and removal.
+- Secure invitation generation and acceptance.
+- Invitation expiration and revocation.
+- Invitation history and status tracking.
+- Role-aware frontend navigation and controls.
+- Workspace-level data isolation.
+
+### Workspace Roles
+
+| Role | Responsibility |
+|------|----------------|
+| OWNER | Full workspace control |
+| ADMIN | Workspace and member administration |
+| MANAGER | Project and team coordination |
+| MEMBER | Workspace participation |
+
+### Invitation Security
+
+- Cryptographically generated invitation tokens.
+- Hashed invitation tokens stored in PostgreSQL.
+- Email-bound invitation acceptance.
+- Single-use invitations with expiration.
+- Invitation revocation support.
+- Temporary invitation preservation during authentication.
+
+### Engineering Concepts
+
+- Multi-tenant architecture
+- Role-based authorization
+- Database transactions
+- Relational database modelling
+- Repository-service-controller architecture
+- Redux state synchronization
+- Secure token lifecycle management
+- REST API design
+- Request validation and error handling

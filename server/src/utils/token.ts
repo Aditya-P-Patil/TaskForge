@@ -58,3 +58,21 @@ export const getRefreshTokenExpiry = (): Date => {
         env.REFRESH_TOKEN_EXPIRES_IN * 1000
     );
 };
+
+export const generateInvitationToken = (): string => {
+    return randomBytes(32).toString('hex');
+};
+
+export const hashInvitationToken = (
+    token: string
+): string => {
+    return createHash('sha256')
+        .update(token)
+        .digest('hex');
+};
+
+export const getInvitationExpiry = (): Date => {
+    return new Date(
+        Date.now() + 7 * 24 * 60 * 60 * 1000
+    );
+};

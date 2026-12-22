@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{deleteWorkspaceId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 7000

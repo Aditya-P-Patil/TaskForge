@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"Development Workspace\",\r
+
+    \    \"description\": \"My development and learning projects\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 4000

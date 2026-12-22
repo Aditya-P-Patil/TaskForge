@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import {
+    NavLink,
+    Outlet,
+    useLocation
+} from 'react-router-dom';
 
 import {
     LayoutDashboard,
@@ -32,8 +36,15 @@ import {
 
 import { getApiErrorMessage } from '../utils/apiError';
 
+import { useWorkspaces } from '../hooks/useWorkspaces';
+
+import WorkspaceSwitcher
+    from '../components/workspaces/WorkspaceSwitcher';
+
+import { saveActiveWorkspace }
+    from '../utils/workspaceStorage';
+
 const upcomingNavigation = [
-    { icon: Users, label: 'Workspaces' },
     { icon: FolderKanban, label: 'Projects' },
     { icon: ListTodo, label: 'My tasks' },
     { icon: MessageSquare, label: 'Messages' },
@@ -47,6 +58,37 @@ export default function DashboardLayout() {
     );
 
     const dispatch = useAppDispatch();
+
+    const location = useLocation();
+
+    const { loadWorkspaces } = useWorkspaces();
+
+    const userId = user?.id;
+
+    useEffect(() => {
+
+        if (userId) {
+            void loadWorkspaces();
+        }
+
+    }, [userId, loadWorkspaces]);
+
+    const {
+        activeWorkspaceId,
+        isLoaded
+    } = useAppSelector(state => state.workspaces);
+
+    useEffect(() => {
+
+        if (userId && isLoaded) {
+
+            saveActiveWorkspace(
+                userId,
+                activeWorkspaceId
+            );
+        }
+
+    }, [userId, activeWorkspaceId, isLoaded]);
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
@@ -123,7 +165,12 @@ export default function DashboardLayout() {
 
                 </div>
 
-                <nav className="flex-1 space-y-2 p-4">
+                <WorkspaceSwitcher
+                    onSelect={() => setSidebarOpen(false)}
+                />
+
+                <nav className="min-h-0 flex-1 space-y-2
+                overflow-y-auto p-4">
 
                     <p className="mb-3 px-3 text-xs
                                   font-semibold tracking-wider
@@ -144,6 +191,21 @@ export default function DashboardLayout() {
                     >
                         <LayoutDashboard size={19} />
                         Dashboard
+                    </NavLink>
+
+                    <NavLink
+                        to="/workspaces"
+                        onClick={() => setSidebarOpen(false)}
+                        className={({ isActive }) => `
+        flex items-center gap-3
+        rounded-lg px-3 py-3 text-sm
+        ${isActive
+                                ? 'bg-indigo-500/10 text-indigo-400'
+                                : 'text-slate-400 hover:bg-slate-800'}
+    `}
+                    >
+                        <Users size={19} />
+                        Workspaces
                     </NavLink>
 
                     {upcomingNavigation.map(item => (
@@ -239,7 +301,9 @@ export default function DashboardLayout() {
                         </button>
 
                         <span className="font-medium">
-                            Dashboard
+                            {location.pathname.startsWith('/workspaces')
+                                ? 'Workspaces'
+                                : 'Dashboard'}
                         </span>
 
                     </div>

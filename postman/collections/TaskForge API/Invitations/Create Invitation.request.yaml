@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/invitations"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"testuser4@example.com\",\r
+
+    \    \"role\": \"MEMBER\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 1000

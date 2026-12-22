@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"DSA\",\r
+
+    \    \"description\": \"My DSA\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          const response = pm.response.json();
+
+          pm.collectionVariables.set(
+              "workspaceId",
+              response.data.workspace.id
+          );
+      }
+    language: text/javascript
+order: 2000

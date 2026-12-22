@@ -12,6 +12,10 @@ import { apiLimiter } from './middleware/rateLimit.middleware.js';
 
 import authRoutes from './modules/auth/auth.routes.js';
 
+import workspaceRoutes from './modules/workspaces/workspace.routes.js';
+
+import invitationRoutes from './modules/invitations/invitation.routes.js';
+
 const app = express();
 
 app.disable('x-powered-by');
@@ -61,6 +65,10 @@ app.get('/api/health/db', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+
+app.use('/api/workspaces', workspaceRoutes);
+
+app.use('/api/invitations', invitationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
