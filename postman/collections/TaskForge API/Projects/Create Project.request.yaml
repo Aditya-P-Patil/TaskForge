@@ -1,0 +1,37 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"TaskForge Development\",\r
+
+    \    \"description\": \"Build a collaborative project management platform.\",\r
+
+    \    \"status\": \"ACTIVE\",\r
+
+    \    \"color\": \"#6366f1\",\r
+
+    \    \"startDate\": \"2026-12-23T00:00:00.000Z\",\r
+
+    \    \"dueDate\": \"2027-02-15T00:00:00.000Z\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+
+          pm.collectionVariables.set(
+              "projectId",
+              pm.response.json().data.project.id
+          );
+
+      }
+    language: text/javascript
+order: 1000

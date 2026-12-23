@@ -45,7 +45,6 @@ import { saveActiveWorkspace }
     from '../utils/workspaceStorage';
 
 const upcomingNavigation = [
-    { icon: FolderKanban, label: 'Projects' },
     { icon: ListTodo, label: 'My tasks' },
     { icon: MessageSquare, label: 'Messages' },
     { icon: Settings, label: 'Settings' }
@@ -208,6 +207,57 @@ export default function DashboardLayout() {
                         Workspaces
                     </NavLink>
 
+                    {activeWorkspaceId ? (
+
+                        <NavLink
+                            to={`/workspaces/${activeWorkspaceId}?tab=projects`}
+                            onClick={() => setSidebarOpen(false)}
+                            className={`
+            flex items-center gap-3
+            rounded-lg px-3 py-3 text-sm
+
+            ${location.pathname.startsWith(
+                                `/workspaces/${activeWorkspaceId}/projects/`
+                            ) ||
+                                    (
+                                        location.pathname ===
+                                        `/workspaces/${activeWorkspaceId}` &&
+                                        new URLSearchParams(
+                                            location.search
+                                        ).get('tab') === 'projects'
+                                    )
+
+                                    ? 'bg-indigo-500/10 text-indigo-400'
+
+                                    : 'text-slate-400 hover:bg-slate-800'
+                                }
+        `}
+                        >
+
+                            <FolderKanban size={19} />
+
+                            Projects
+
+                        </NavLink>
+
+                    ) : (
+
+                        <button
+                            disabled
+                            className="flex w-full items-center
+                   gap-3 rounded-lg px-3 py-3
+                   text-sm text-slate-500
+                   cursor-not-allowed"
+                        >
+
+                            <FolderKanban size={19} />
+
+                            Projects
+
+                        </button>
+
+                    )}
+
                     {upcomingNavigation.map(item => (
 
                         <button
@@ -301,9 +351,11 @@ export default function DashboardLayout() {
                         </button>
 
                         <span className="font-medium">
-                            {location.pathname.startsWith('/workspaces')
-                                ? 'Workspaces'
-                                : 'Dashboard'}
+                            {location.pathname.includes('/projects/')
+                                ? 'Project details'
+                                : location.pathname.startsWith('/workspaces')
+                                    ? 'Workspaces'
+                                    : 'Dashboard'}
                         </span>
 
                     </div>

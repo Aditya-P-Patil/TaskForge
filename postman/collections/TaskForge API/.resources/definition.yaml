@@ -24,3 +24,6 @@ variables:
   - key: targetUserId
     value: ""
     disabled: false
+  - key: projectId
+    value: ""
+    disabled: false

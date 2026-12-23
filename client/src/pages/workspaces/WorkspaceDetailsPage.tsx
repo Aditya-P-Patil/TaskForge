@@ -6,6 +6,7 @@ import {
 import {
     useParams,
     useNavigate,
+    useSearchParams,
     Link
 } from 'react-router-dom';
 
@@ -62,8 +63,15 @@ import WorkspaceMembers
 import WorkspaceInvitations
     from '../../components/workspaces/WorkspaceInvitations';
 
-type Tab = 'Overview' | 'Members' |
-    'Invitations' | 'Settings';
+import WorkspaceProjects
+    from '../../components/projects/WorkspaceProjects';
+
+type Tab =
+    | 'Overview'
+    | 'Projects'
+    | 'Members'
+    | 'Invitations'
+    | 'Settings';
 
 export default function WorkspaceDetailsPage() {
 
@@ -110,8 +118,39 @@ function WorkspaceDetails({
     const [error, setError] = useState('');
     const [reload, setReload] = useState(0);
 
-    const [activeTab, setActiveTab] =
-        useState<Tab>('Overview');
+    const [searchParams, setSearchParams] =
+        useSearchParams();
+
+    const requestedTab = searchParams.get('tab');
+
+    const availableTabs: Tab[] = [
+        'Overview',
+        'Projects',
+        'Members',
+        'Invitations',
+        'Settings'
+    ];
+
+    const activeTab = availableTabs.find(
+        tab => tab.toLowerCase() === requestedTab
+    ) ?? 'Overview';
+
+    const setActiveTab = (tab: Tab) => {
+
+        setSearchParams(previous => {
+
+            const next = new URLSearchParams(previous);
+
+            if (tab === 'Overview') {
+                next.delete('tab');
+            } else {
+                next.set('tab', tab.toLowerCase());
+            }
+
+            return next;
+
+        }, { replace: true });
+    };
 
     useEffect(() => {
 
@@ -178,6 +217,13 @@ function WorkspaceDetails({
     };
 
     const handleMembersChanged = () => {
+
+        setReload(value => value + 1);
+
+        void loadWorkspaces();
+    };
+
+    const handleProjectsChanged = () => {
 
         setReload(value => value + 1);
 
@@ -255,7 +301,18 @@ function WorkspaceDetails({
         );
     }
 
-    const tabs: Tab[] = ['Overview', 'Members'];
+    const tabs: Tab[] = ['Overview'];
+
+    if (
+        hasPermission(
+            workspace.role,
+            'PROJECT_VIEW'
+        )
+    ) {
+        tabs.push('Projects');
+    }
+
+    tabs.push('Members');
 
     if (
         hasPermission(
@@ -288,7 +345,7 @@ function WorkspaceDetails({
         },
         {
             label: 'Projects',
-            value: '—',
+            value: workspace._count.projects,
             icon: FolderKanban,
             color: 'text-blue-400'
         },
@@ -419,6 +476,17 @@ function WorkspaceDetails({
 
                     <WorkspaceOverview
                         workspace={workspace}
+                        onViewProjects={() => setActiveTab('Projects')}
+                    />
+
+                )}
+
+                {visibleTab === 'Projects' && (
+
+                    <WorkspaceProjects
+                        key={workspace.id}
+                        workspace={workspace}
+                        onProjectsChanged={handleProjectsChanged}
                     />
 
                 )}

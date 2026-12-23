@@ -195,3 +195,65 @@ are used to coordinate sensitive membership operations.
 Permissions for upcoming project, task and collaboration
 modules have been defined and will be enforced as those
 modules are implemented.
+
+## Project Management
+
+TaskForge supports workspace-scoped project management
+with role-based access control.
+
+### Features
+
+- Create, view, update and delete projects.
+- Dedicated project details pages.
+- Project descriptions and customizable colors.
+- Start dates and due dates.
+- Project status management.
+- Archive and restore projects.
+- Server-side search, filtering, sorting and pagination.
+- Dynamic workspace project counts.
+- Role-based project management controls.
+- Direct project URLs and protected navigation.
+
+### Project Statuses
+
+- PLANNING
+- ACTIVE
+- ON_HOLD
+- COMPLETED
+- ARCHIVED
+
+Archived projects can be restored to PLANNING.
+
+### Project Permissions
+
+| Action | Owner | Admin | Manager | Member |
+|--------|-------|-------|---------|--------|
+| View projects | Yes | Yes | Yes | Yes |
+| Create projects | Yes | Yes | Yes | No |
+| Edit projects | Yes | Yes | Yes | No |
+| Archive projects | Yes | Yes | Yes | No |
+| Restore projects | Yes | Yes | Yes | No |
+| Delete projects | Yes | Yes | No | No |
+
+### Project API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/workspaces/:id/projects | Create project |
+| GET | /api/workspaces/:id/projects | List projects |
+| GET | /api/workspaces/:id/projects/:projectId | Get project |
+| PATCH | /api/workspaces/:id/projects/:projectId | Update project |
+| DELETE | /api/workspaces/:id/projects/:projectId | Delete project |
+
+### Engineering Highlights
+
+- Workspace-level multi-tenant isolation.
+- Centralized permission enforcement.
+- Transaction-based authorization checks.
+- PostgreSQL indexes for project queries.
+- Zod request and query validation.
+- Server-side pagination and sorting.
+- Debounced project search.
+- Reusable project management components.
+- URL-based workspace navigation.
+- Protection against cross-workspace resource access.

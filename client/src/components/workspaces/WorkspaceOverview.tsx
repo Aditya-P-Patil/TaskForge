@@ -6,12 +6,16 @@ import type {
 
 import WorkspaceRoleBadge from './WorkspaceRoleBadge';
 
+import Button from '../ui/Button';
+
 interface Props {
     workspace: Workspace;
+    onViewProjects: () => void;
 }
 
 export default function WorkspaceOverview({
-    workspace
+    workspace,
+    onViewProjects
 }: Props) {
 
     return (
@@ -103,8 +107,17 @@ export default function WorkspaceOverview({
                 </h2>
 
                 <p className="mt-2 text-sm text-slate-400">
-                    Project management is coming soon.
+
+                    View and organize projects within this workspace.
+
                 </p>
+
+                <Button
+                    className="mt-5"
+                    onClick={onViewProjects}
+                >
+                    View projects
+                </Button>
 
             </section>
 

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"TaskForge v1.0\",\r
+
+    \    \"status\": \"ACTIVE\",\r
+
+    \    \"color\": \"#10b981\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 4000

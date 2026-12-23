@@ -28,7 +28,8 @@ const workspaceSelect = {
 
     _count: {
         select: {
-            members: true
+            members: true,
+            projects: true
         }
     }
 } as const;

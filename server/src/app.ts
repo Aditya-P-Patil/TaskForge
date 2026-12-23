@@ -16,6 +16,8 @@ import workspaceRoutes from './modules/workspaces/workspace.routes.js';
 
 import invitationRoutes from './modules/invitations/invitation.routes.js';
 
+import projectRoutes from './modules/projects/project.routes.js';
+
 const app = express();
 
 app.disable('x-powered-by');
@@ -65,6 +67,11 @@ app.get('/api/health/db', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+
+app.use(
+    '/api/workspaces/:id/projects',
+    projectRoutes
+);
 
 app.use('/api/workspaces', workspaceRoutes);
 

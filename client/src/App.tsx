@@ -20,6 +20,9 @@ import WorkspacesPage
 import WorkspaceDetailsPage
     from './pages/workspaces/WorkspaceDetailsPage';
 
+import ProjectDetailsPage
+    from './pages/projects/ProjectDetailsPage';
+
 import InvitePage
     from './pages/invitations/InvitePage';
 
@@ -73,6 +76,11 @@ function App() {
                     <Route
                         path="/workspaces/:workspaceId"
                         element={<WorkspaceDetailsPage />}
+                    />
+
+                    <Route
+                        path="/workspaces/:workspaceId/projects/:projectId"
+                        element={<ProjectDetailsPage />}
                     />
 
                 </Route>

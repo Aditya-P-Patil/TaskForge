@@ -134,3 +134,90 @@ The backend remains the authoritative security boundary.
 Role changes are reflected when workspace data is refreshed.
 Real-time permission synchronization will be implemented
 during the Socket.IO integration phase.
+
+## Project Management Architecture
+
+The Project module manages projects belonging to individual
+workspaces. Every project is associated with a workspace
+and its creator.
+
+### Database Relationships
+
+- Workspace to Project: One-to-Many.
+- User to Project: One-to-Many.
+- Project to Task: One-to-Many (planned).
+
+Projects inherit access permissions from workspace
+memberships rather than maintaining separate memberships.
+
+### Backend Module Structure
+
+server/src/modules/projects/
+
+- project.schema.ts
+- project.types.ts
+- project.repository.ts
+- project.service.ts
+- project.controller.ts
+- project.routes.ts
+
+### Request Lifecycle
+
+Client
+  -> Authentication Middleware
+  -> Request Validation
+  -> Project Controller
+  -> Project Service
+  -> Workspace Authorization
+  -> Project Repository
+  -> Prisma
+  -> PostgreSQL
+
+### Authorization and Isolation
+
+Project operations validate workspace membership and
+role-based permissions.
+
+Project lookups are scoped using both workspaceId and
+projectId to prevent cross-workspace resource access.
+
+Workspace transactions coordinate permission checks
+with project mutations.
+
+### Query Optimization
+
+Project listing supports:
+
+- Case-insensitive search.
+- Status filtering.
+- Database-level sorting.
+- Offset-based pagination.
+- Indexed workspace and status queries.
+- Indexed workspace and date queries.
+
+### Frontend Architecture
+
+The frontend uses reusable project cards, form modals,
+delete confirmation modals and status badges.
+
+Project listing requests support debounced search
+and cancellation of obsolete requests.
+
+Project details are available through:
+
+/workspaces/:workspaceId/projects/:projectId
+
+Workspace tabs are represented using URL query parameters.
+
+Workspace project counts are retrieved using Prisma
+relation counts and refreshed after project mutations.
+
+### Future Improvements
+
+- Task management and assignment.
+- Drag-and-drop Kanban boards.
+- Real-time project updates using Socket.IO.
+- Project activity logs.
+- Redis-based caching.
+- Automated integration and authorization tests.
+- Review workspace lock contention as usage increases.
