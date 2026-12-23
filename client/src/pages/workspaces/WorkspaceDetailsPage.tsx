@@ -351,7 +351,7 @@ function WorkspaceDetails({
         },
         {
             label: 'Tasks',
-            value: '—',
+            value: workspace.taskCount ?? '—',
             icon: ListTodo,
             color: 'text-amber-400'
         }

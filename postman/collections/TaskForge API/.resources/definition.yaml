@@ -27,3 +27,9 @@ variables:
   - key: projectId
     value: ""
     disabled: false
+  - key: taskId
+    value: ""
+    disabled: false
+  - key: assigneeId
+    value: ""
+    disabled: false

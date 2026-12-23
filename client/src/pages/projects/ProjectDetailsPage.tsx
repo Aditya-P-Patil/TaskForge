@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import {
     Link,
     useParams,
-    useNavigate
+    useNavigate,
+    useSearchParams
 } from 'react-router-dom';
 
 import {
@@ -37,6 +38,9 @@ import ProjectFormModal
 import DeleteProjectModal
     from '../../components/projects/DeleteProjectModal';
 
+import ProjectTasks
+    from '../../components/tasks/ProjectTasks';
+
 import {
     getProjectById,
     updateProject
@@ -68,6 +72,14 @@ import type { Project }
 import type { Workspace }
     from '../../types/workspace.types';
 
+import ProjectTaskStats
+    from '../../components/tasks/ProjectTaskStats';
+
+import { getTaskStats }
+    from '../../services/task.service';
+
+import type { TaskStats }
+    from '../../types/task.types';
 
 const formatDate = (date: string | null) => {
 
@@ -117,6 +129,37 @@ function ProjectDetails({
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
 
+    const [searchParams, setSearchParams] =
+        useSearchParams();
+
+    const activeTab =
+        searchParams.get('tab') === 'tasks'
+            ? 'tasks'
+            : 'overview';
+
+    const changeTab = (
+        tab: 'overview' | 'tasks'
+    ) => {
+
+        setSearchParams(previous => {
+
+            const params = new URLSearchParams(previous);
+
+            if (tab === 'overview') {
+
+                params.delete('tab');
+
+            } else {
+
+                params.set('tab', tab);
+
+            }
+
+            return params;
+
+        }, { replace: true });
+    };
+
     const { loadWorkspaces } = useWorkspaces();
 
     const isListed = useAppSelector(
@@ -137,6 +180,15 @@ function ProjectDetails({
     const [error, setError] = useState('');
 
     const [reload, setReload] = useState(0);
+
+    const [taskStats, setTaskStats] =
+        useState<TaskStats | null>(null);
+
+    const [statsError, setStatsError] =
+        useState('');
+
+    const [statsReload, setStatsReload] =
+        useState(0);
 
     const [isEditOpen, setIsEditOpen] =
         useState(false);
@@ -210,6 +262,56 @@ function ProjectDetails({
 
     }, [workspaceId, projectId, reload]);
 
+    const canLoadTaskStats = Boolean(
+        workspace &&
+        project &&
+        !isLoading &&
+        hasPermission(workspace.role, 'TASK_VIEW')
+    );
+
+    useEffect(() => {
+
+        if (!canLoadTaskStats) return;
+
+        const controller = new AbortController();
+
+        const loadTaskStats = async () => {
+
+            try {
+
+                const response = await getTaskStats(
+                    workspaceId,
+                    projectId,
+                    controller.signal
+                );
+
+                if (controller.signal.aborted) return;
+
+                setTaskStats(response.data.stats);
+                setStatsError('');
+
+            } catch (error) {
+
+                if (controller.signal.aborted) return;
+
+                setTaskStats(null);
+                setStatsError(getApiErrorMessage(error));
+
+            }
+        };
+
+        void loadTaskStats();
+
+        return () => {
+            controller.abort();
+        };
+
+    }, [
+        workspaceId,
+        projectId,
+        canLoadTaskStats,
+        statsReload
+    ]);
 
     useEffect(() => {
 
@@ -222,11 +324,21 @@ function ProjectDetails({
 
     }, [workspace, isListed, dispatch]);
 
+    const refreshStats = () => {
+
+        setTaskStats(null);
+        setStatsError('');
+
+        setStatsReload(value => value + 1);
+    };
+
 
     const refreshDetails = () => {
 
         setError('');
         setIsLoading(true);
+
+        refreshStats();
 
         setReload(value => value + 1);
     };
@@ -374,6 +486,16 @@ function ProjectDetails({
         'PROJECT_DELETE'
     );
 
+    const canViewTasks = hasPermission(
+        workspace.role,
+        'TASK_VIEW'
+    );
+
+    const visibleTab =
+        activeTab === 'tasks' && canViewTasks
+            ? 'tasks'
+            : 'overview';
+
     const isArchived =
         project.status === 'ARCHIVED';
 
@@ -393,13 +515,17 @@ function ProjectDetails({
         },
         {
             label: 'Total tasks',
-            value: '—',
+            value: canViewTasks
+                ? taskStats?.total ?? '—'
+                : '—',
             icon: ListTodo,
             color: 'text-blue-400'
         },
         {
             label: 'Completed tasks',
-            value: '—',
+            value: canViewTasks
+                ? taskStats?.completed ?? '—'
+                : '—',
             icon: CircleCheck,
             color: 'text-emerald-400'
         }
@@ -613,22 +739,57 @@ function ProjectDetails({
             <nav
                 aria-label="Project sections"
                 className="mt-8 flex gap-6
-                           overflow-x-auto border-b
-                           border-slate-800"
+               overflow-x-auto border-b
+               border-slate-800"
             >
 
-                <span
-                    aria-current="page"
-                    className="border-b-2
-                               border-indigo-500
-                               px-1 pb-3 text-sm
-                               font-medium
-                               text-indigo-400"
+                <button
+                    type="button"
+                    aria-current={
+                        visibleTab === 'overview'
+                            ? 'page'
+                            : undefined
+                    }
+                    onClick={() => changeTab('overview')}
+                    className={`whitespace-nowrap border-b-2
+                    px-1 pb-3 text-sm font-medium
+                    transition-colors ${visibleTab === 'overview'
+                            ? 'border-indigo-500 text-indigo-400'
+                            : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
                 >
-                    Overview
-                </span>
 
-                {['Tasks', 'Board', 'Activity'].map(tab => (
+                    Overview
+
+                </button>
+
+
+                {canViewTasks && (
+
+                    <button
+                        type="button"
+                        aria-current={
+                            visibleTab === 'tasks'
+                                ? 'page'
+                                : undefined
+                        }
+                        onClick={() => changeTab('tasks')}
+                        className={`whitespace-nowrap border-b-2
+                        px-1 pb-3 text-sm font-medium
+                        transition-colors ${visibleTab === 'tasks'
+                                ? 'border-indigo-500 text-indigo-400'
+                                : 'border-transparent text-slate-400 hover:text-white'
+                            }`}
+                    >
+
+                        Tasks
+
+                    </button>
+
+                )}
+
+
+                {['Board', 'Activity'].map(tab => (
 
                     <button
                         key={tab}
@@ -636,9 +797,9 @@ function ProjectDetails({
                         disabled
                         title="Coming in a future phase"
                         className="whitespace-nowrap
-                                   px-1 pb-3 text-sm
-                                   text-slate-600
-                                   cursor-not-allowed"
+                       px-1 pb-3 text-sm
+                       text-slate-600
+                       cursor-not-allowed"
                     >
 
                         {tab}
@@ -656,121 +817,201 @@ function ProjectDetails({
 
             {/* Project information */}
 
-            <section className="mt-6 rounded-xl
+            {visibleTab === 'overview' && (
+
+                <>
+
+                    <section className="mt-6 rounded-xl
                                 border border-slate-800
                                 bg-slate-900 p-6">
 
-                <h2 className="text-lg font-semibold">
-                    Project information
-                </h2>
+                        <h2 className="text-lg font-semibold">
+                            Project information
+                        </h2>
 
-                <div className="mt-5 grid gap-6
+                        <div className="mt-5 grid gap-6
                                 border-t border-slate-800
                                 pt-5 sm:grid-cols-2">
 
-                    <div className="sm:col-span-2">
+                            <div className="sm:col-span-2">
 
-                        <p className="text-sm
+                                <p className="text-sm
                                       text-slate-400">
-                            Description
-                        </p>
+                                    Description
+                                </p>
 
-                        <p className="mt-2 whitespace-pre-wrap
+                                <p className="mt-2 whitespace-pre-wrap
                                       break-words
                                       text-slate-200">
 
-                            {project.description ||
-                                'No description provided'}
+                                    {project.description ||
+                                        'No description provided'}
 
-                        </p>
+                                </p>
 
-                    </div>
+                            </div>
 
-                    <div>
+                            <div>
 
-                        <p className="text-sm text-slate-400">
-                            Workspace
-                        </p>
+                                <p className="text-sm text-slate-400">
+                                    Workspace
+                                </p>
 
-                        <p className="mt-1 font-medium">
-                            {workspace.name}
-                        </p>
+                                <p className="mt-1 font-medium">
+                                    {workspace.name}
+                                </p>
 
-                    </div>
+                            </div>
 
-                    <div>
+                            <div>
 
-                        <p className="text-sm text-slate-400">
-                            Created by
-                        </p>
+                                <p className="text-sm text-slate-400">
+                                    Created by
+                                </p>
 
-                        <p className="mt-1 font-medium">
-                            {project.createdBy.name}
-                        </p>
+                                <p className="mt-1 font-medium">
+                                    {project.createdBy.name}
+                                </p>
 
-                    </div>
+                            </div>
 
-                    <div>
+                            <div>
 
-                        <p className="text-sm text-slate-400">
-                            Created on
-                        </p>
+                                <p className="text-sm text-slate-400">
+                                    Created on
+                                </p>
 
-                        <p className="mt-1 font-medium">
-                            {formatDate(project.createdAt)}
-                        </p>
+                                <p className="mt-1 font-medium">
+                                    {formatDate(project.createdAt)}
+                                </p>
 
-                    </div>
+                            </div>
 
-                    <div>
+                            <div>
 
-                        <p className="text-sm text-slate-400">
-                            Last updated
-                        </p>
+                                <p className="text-sm text-slate-400">
+                                    Last updated
+                                </p>
 
-                        <p className="mt-1 font-medium">
-                            {formatDate(project.updatedAt)}
-                        </p>
+                                <p className="mt-1 font-medium">
+                                    {formatDate(project.updatedAt)}
+                                </p>
 
-                    </div>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    {canViewTasks && (
+
+                        statsError ? (
+
+                            <section className="mt-6 rounded-xl border
+                            border-slate-800
+                            bg-slate-900 p-6">
+
+                                <h2 className="text-lg font-semibold">
+                                    Task statistics
+                                </h2>
+
+                                <p
+                                    role="alert"
+                                    className="mt-3 text-sm text-red-400"
+                                >
+                                    {statsError}
+                                </p>
+
+                                <Button
+                                    className="mt-4"
+                                    onClick={refreshStats}
+                                >
+                                    Retry
+                                </Button>
+
+                            </section>
+
+                        ) : taskStats ? (
+
+                            <ProjectTaskStats stats={taskStats} />
+
+                        ) : (
+
+                            <div className="mt-6 flex items-center
+                        justify-center gap-3 rounded-xl
+                        border border-slate-800
+                        bg-slate-900 p-8 text-slate-400">
+
+                                <LoaderCircle
+                                    size={20}
+                                    className="animate-spin"
+                                />
+
+                                Loading task statistics...
+
+                            </div>
+
+                        )
+
+                    )}
+
+                    {/* Task management shortcut */}
+
+                    {canViewTasks && (
+
+                        <section className="mt-6 rounded-xl
+                        border border-slate-800
+                        bg-slate-900 p-12
+                        text-center">
+
+                            <ListTodo
+                                size={44}
+                                className="mx-auto text-indigo-400"
+                            />
+
+                            <h2 className="mt-4 text-xl font-semibold">
+                                Task management
+                            </h2>
+
+                            <p className="mt-2 text-sm text-slate-400">
+
+                                View and track tasks within this project.
+
+                            </p>
+
+                            <Button
+                                className="mt-5"
+                                onClick={() => changeTab('tasks')}
+                            >
+
+                                View tasks
+
+                            </Button>
+
+                        </section>
+
+                    )}
+
+                </>
+
+            )}
+
+            {/* Project task listing */}
+
+            {visibleTab === 'tasks' && canViewTasks && (
+
+                <div className="mt-6">
+
+                    <ProjectTasks
+                        key={`${workspace.id}:${project.id}`}
+                        workspace={workspace}
+                        projectId={project.id}
+                        onTasksChanged={refreshStats}
+                    />
 
                 </div>
 
-            </section>
-
-
-            {/* Future task management section */}
-
-            <section className="mt-6 rounded-xl
-                                border border-slate-800
-                                bg-slate-900 p-12
-                                text-center">
-
-                <ListTodo
-                    size={44}
-                    className="mx-auto text-indigo-400"
-                />
-
-                <h2 className="mt-4 text-xl font-semibold">
-                    Task management
-                </h2>
-
-                <p className="mt-2 text-sm text-slate-400">
-
-                    Create, assign and track tasks
-                    within this project.
-
-                </p>
-
-                <Button
-                    disabled
-                    className="mt-5"
-                >
-                    Coming soon
-                </Button>
-
-            </section>
-
+            )}
 
             {/* Reusable project modals */}
 

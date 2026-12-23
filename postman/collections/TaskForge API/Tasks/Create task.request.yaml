@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/tasks"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"Do DP from striver\",\r
+
+    \    \"description\": \"learn backtracking first\",\r
+
+    \    \"status\": \"TO_DO\",\r
+
+    \    \"priority\": \"HIGH\",\r
+
+    \    \"startDate\": \"2026-12-23T00:00:00.000Z\",\r
+
+    \    \"dueDate\": \"2026-12-30T00:00:00.000Z\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set(
+              "taskId",
+              pm.response.json().data.task.id
+          );
+      }
+    language: text/javascript
+order: 1000

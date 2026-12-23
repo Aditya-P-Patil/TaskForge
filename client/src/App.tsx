@@ -23,6 +23,12 @@ import WorkspaceDetailsPage
 import ProjectDetailsPage
     from './pages/projects/ProjectDetailsPage';
 
+import TaskDetailsPage
+    from './pages/tasks/TaskDetailsPage';
+
+import MyTasksPage
+    from './pages/tasks/MyTasksPage';
+
 import InvitePage
     from './pages/invitations/InvitePage';
 
@@ -69,6 +75,11 @@ function App() {
                     />
 
                     <Route
+                        path="/my-tasks"
+                        element={<MyTasksPage />}
+                    />
+
+                    <Route
                         path="/workspaces"
                         element={<WorkspacesPage />}
                     />
@@ -81,6 +92,11 @@ function App() {
                     <Route
                         path="/workspaces/:workspaceId/projects/:projectId"
                         element={<ProjectDetailsPage />}
+                    />
+
+                    <Route
+                        path="/workspaces/:workspaceId/projects/:projectId/tasks/:taskId"
+                        element={<TaskDetailsPage />}
                     />
 
                 </Route>

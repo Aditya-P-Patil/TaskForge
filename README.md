@@ -257,3 +257,19 @@ Archived projects can be restored to PLANNING.
 - Reusable project management components.
 - URL-based workspace navigation.
 - Protection against cross-workspace resource access.
+
+## Task Management
+
+### Features
+
+- Create, update and delete project tasks.
+- Assign and unassign tasks to workspace members.
+- Manage task status, priority and due dates.
+- Role-based access control for task operations.
+- Search, filter, sort and paginate tasks.
+- Personal My Tasks dashboard.
+- Dedicated task details page.
+- Project completion tracking and task statistics.
+- Overdue and unassigned task monitoring.
+- Workspace-wide task counts.
+- Transaction-based authorization and data consistency.

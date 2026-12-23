@@ -41,7 +41,9 @@ export const PERMISSIONS = {
 
     TASK_VIEW: ALL_ROLES,
     TASK_CREATE: MANAGEMENT_ROLES,
+    TASK_UPDATE: MANAGEMENT_ROLES,
     TASK_ASSIGN: MANAGEMENT_ROLES,
+    TASK_UPDATE_STATUS: MANAGEMENT_ROLES,
     TASK_UPDATE_ASSIGNED: ALL_ROLES,
     TASK_DELETE: MANAGEMENT_ROLES,
 
@@ -87,7 +89,7 @@ const canManageTargetRole = (
 
     if (actorRole === 'ADMIN') {
         return targetRole === 'MANAGER' ||
-               targetRole === 'MEMBER';
+            targetRole === 'MEMBER';
     }
 
     return false;
@@ -145,4 +147,21 @@ export const getAssignableRoles = (
         return ['MANAGER', 'MEMBER'];
 
     return [];
+};
+
+export const canUpdateTaskStatus = (
+    role: WorkspaceRole,
+    assigneeId: string | null,
+    userId: string
+): boolean => {
+
+    return (
+        hasPermission(role, 'TASK_UPDATE_STATUS') ||
+
+        (
+            hasPermission(role, 'TASK_UPDATE_ASSIGNED') &&
+            assigneeId === userId
+        )
+    );
+
 };

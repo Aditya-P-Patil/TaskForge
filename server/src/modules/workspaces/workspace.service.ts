@@ -54,26 +54,46 @@ export const getWorkspaceById = async (
     userId: string
 ) => {
 
-    const membership =
-        await workspaceRepository.findWorkspaceForUser(
-            workspaceId,
-            userId
-        );
+    return workspaceRepository.withWorkspaceTransaction(
 
-    if (!membership) {
+        workspaceId,
 
-        throw new AppError(
-            'Workspace not found',
-            404,
-            'WORKSPACE_NOT_FOUND'
-        );
-    }
+        async tx => {
 
-    return {
-        ...membership.workspace,
-        role: membership.role,
-        joinedAt: membership.joinedAt
-    };
+            const membership =
+                await workspaceRepository.findWorkspaceForUser(
+                    workspaceId,
+                    userId,
+                    tx
+                );
+
+            if (!membership) {
+
+                throw new AppError(
+                    'Workspace not found',
+                    404,
+                    'WORKSPACE_NOT_FOUND'
+                );
+            }
+
+            const taskCount =
+                await workspaceRepository.countWorkspaceTasks(
+                    workspaceId,
+                    tx
+                );
+
+            return {
+
+                ...membership.workspace,
+
+                role: membership.role,
+                joinedAt: membership.joinedAt,
+
+                taskCount
+
+            };
+        }
+    );
 };
 
 export const updateWorkspace = async (

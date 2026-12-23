@@ -85,10 +85,11 @@ export const findUserWorkspaces = async (
 
 export const findWorkspaceForUser = async (
     workspaceId: string,
-    userId: string
+    userId: string,
+    db: Prisma.TransactionClient = prisma
 ) => {
 
-    return prisma.workspaceMember.findUnique({
+    return db.workspaceMember.findUnique({
 
         where: {
             workspaceId_userId: {
@@ -215,7 +216,23 @@ export const deleteWorkspaceMember = async (
     db: Prisma.TransactionClient
 ) => {
 
+    await db.task.updateMany({
+
+        where: {
+            assigneeId: userId,
+
+            project: {
+                workspaceId
+            }
+        },
+
+        data: {
+            assigneeId: null
+        }
+    });
+
     return db.workspaceMember.delete({
+
         where: {
             workspaceId_userId: {
                 workspaceId,
@@ -265,5 +282,23 @@ export const updateWorkspaceMemberRole = async (
                 }
             }
         }
+    });
+};
+
+export const countWorkspaceTasks = async (
+    workspaceId: string,
+    db: Prisma.TransactionClient = prisma
+) => {
+
+    return db.task.count({
+
+        where: {
+
+            project: {
+                workspaceId
+            }
+
+        }
+
     });
 };

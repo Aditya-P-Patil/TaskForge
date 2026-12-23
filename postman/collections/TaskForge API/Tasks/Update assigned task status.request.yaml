@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/tasks/{{taskId}}/status"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"status\": \"DONE\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 8000

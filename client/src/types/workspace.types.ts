@@ -22,6 +22,7 @@ export interface Workspace {
 
     role: WorkspaceRole;
     joinedAt?: string;
+    taskCount?: number;
 
     _count: {
         members: number;

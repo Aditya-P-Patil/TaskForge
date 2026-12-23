@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/tasks/{{taskId}}/assignee"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"assigneeId\": \"{{assigneeId}}\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 6000

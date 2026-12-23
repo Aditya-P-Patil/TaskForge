@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/workspaces/{{workspaceId}}/projects/{{projectId}}/tasks/{{taskId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"Only Required Languages\",\r
+
+    \    \"status\": \"IN_PROGRESS\",\r
+
+    \    \"priority\": \"URGENT\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 4000

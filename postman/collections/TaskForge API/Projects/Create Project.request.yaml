@@ -5,9 +5,9 @@ body:
   type: json
   content: "{\r
 
-    \    \"name\": \"TaskForge Development\",\r
+    \    \"name\": \"dsa done\",\r
 
-    \    \"description\": \"Build a collaborative project management platform.\",\r
+    \    \"description\": \"learning arrays by striver\",\r
 
     \    \"status\": \"ACTIVE\",\r
 

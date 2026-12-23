@@ -18,6 +18,10 @@ import invitationRoutes from './modules/invitations/invitation.routes.js';
 
 import projectRoutes from './modules/projects/project.routes.js';
 
+import taskRoutes from './modules/tasks/task.routes.js';
+
+import myTaskRoutes from './modules/tasks/myTask.routes.js';
+
 const app = express();
 
 app.disable('x-powered-by');
@@ -67,6 +71,13 @@ app.get('/api/health/db', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+
+app.use(
+    '/api/workspaces/:workspaceId/projects/:projectId/tasks',
+    taskRoutes
+);
+
+app.use('/api/tasks', myTaskRoutes);
 
 app.use(
     '/api/workspaces/:id/projects',

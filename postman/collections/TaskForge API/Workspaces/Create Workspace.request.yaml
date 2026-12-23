@@ -5,9 +5,9 @@ body:
   type: json
   content: "{\r
 
-    \    \"name\": \"DSA\",\r
+    \    \"name\": \"electroniics\",\r
 
-    \    \"description\": \"My DSA\"\r
+    \    \"description\": \"My EC Engg\"\r
 
     }"
 auth:

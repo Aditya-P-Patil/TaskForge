@@ -45,7 +45,6 @@ import { saveActiveWorkspace }
     from '../utils/workspaceStorage';
 
 const upcomingNavigation = [
-    { icon: ListTodo, label: 'My tasks' },
     { icon: MessageSquare, label: 'Messages' },
     { icon: Settings, label: 'Settings' }
 ];
@@ -258,6 +257,24 @@ export default function DashboardLayout() {
 
                     )}
 
+                    <NavLink
+                        to="/my-tasks"
+                        onClick={() => setSidebarOpen(false)}
+                        className={({ isActive }) => `
+        flex items-center gap-3
+        rounded-lg px-3 py-3 text-sm
+        ${isActive
+                                ? 'bg-indigo-500/10 text-indigo-400'
+                                : 'text-slate-400 hover:bg-slate-800'}
+    `}
+                    >
+
+                        <ListTodo size={19} />
+
+                        My tasks
+
+                    </NavLink>
+
                     {upcomingNavigation.map(item => (
 
                         <button
@@ -351,11 +368,17 @@ export default function DashboardLayout() {
                         </button>
 
                         <span className="font-medium">
-                            {location.pathname.includes('/projects/')
-                                ? 'Project details'
-                                : location.pathname.startsWith('/workspaces')
-                                    ? 'Workspaces'
-                                    : 'Dashboard'}
+
+                            {location.pathname === '/my-tasks'
+                                ? 'My Tasks'
+                                : location.pathname.includes('/tasks/')
+                                    ? 'Task details'
+                                    : location.pathname.includes('/projects/')
+                                        ? 'Project details'
+                                        : location.pathname.startsWith('/workspaces')
+                                            ? 'Workspaces'
+                                            : 'Dashboard'}
+
                         </span>
 
                     </div>

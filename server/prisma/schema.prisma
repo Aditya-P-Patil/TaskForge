@@ -29,6 +29,20 @@ enum ProjectStatus {
   ARCHIVED
 }
 
+enum TaskStatus {
+  TO_DO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(100)
@@ -43,6 +57,8 @@ model User {
   memberships     WorkspaceMember[]
   sentInvitations Invitation[]      @relation("InvitationSender")
   createdProjects Project[]         @relation("ProjectCreator")
+  createdTasks    Task[]            @relation("TaskCreator")
+  assignedTasks   Task[]            @relation("TaskAssignee")
 
   @@map("users")
 }
@@ -130,10 +146,44 @@ model Project {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy User      @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  tasks     Task[]
 
   @@index([workspaceId, status])
   @@index([workspaceId, createdAt])
   @@index([workspaceId, dueDate])
   @@index([createdById])
   @@map("projects")
+}
+
+model Task {
+  id          String  @id @default(uuid()) @db.Uuid
+  projectId   String  @db.Uuid
+  createdById String  @db.Uuid
+  assigneeId  String? @db.Uuid
+
+  title       String  @db.VarChar(200)
+  description String? @db.VarChar(5000)
+
+  status   TaskStatus   @default(TO_DO)
+  priority TaskPriority @default(MEDIUM)
+  position Int          @default(1000)
+
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee  User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, position])
+  @@index([projectId, priority])
+  @@index([projectId, dueDate])
+  @@index([projectId, createdAt])
+  @@index([assigneeId, status])
+  @@index([createdById])
+  @@map("tasks")
 }
