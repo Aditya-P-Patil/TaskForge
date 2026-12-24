@@ -70,10 +70,14 @@ import {
     useWorkspaceTaskRevision
 } from '../../hooks/useTaskScopeRevision';
 
+import WorkspaceChat
+    from '../../components/chat/WorkspaceChat';
+
 type Tab =
     | 'Overview'
     | 'Projects'
     | 'Members'
+    | 'Chat'
     | 'Invitations'
     | 'Settings';
 
@@ -140,6 +144,7 @@ function WorkspaceDetails({
         'Overview',
         'Projects',
         'Members',
+        'Chat',
         'Invitations',
         'Settings'
     ];
@@ -336,6 +341,16 @@ function WorkspaceDetails({
     if (
         hasPermission(
             workspace.role,
+            'MESSAGE_VIEW'
+        )
+    ) {
+
+        tabs.push('Chat');
+    }
+
+    if (
+        hasPermission(
+            workspace.role,
             'INVITATION_VIEW'
         )
     ) {
@@ -517,6 +532,25 @@ function WorkspaceDetails({
                         userId={userId}
                         onMembersChanged={handleMembersChanged}
                         onInvite={() => setActiveTab('Invitations')}
+                    />
+
+                )}
+
+                {visibleTab === 'Chat' && (
+
+                    <WorkspaceChat
+
+                        workspaceId={workspace.id}
+
+                        userId={userId}
+
+                        canSend={
+                            hasPermission(
+                                workspace.role,
+                                'MESSAGE_SEND'
+                            )
+                        }
+
                     />
 
                 )}

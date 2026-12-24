@@ -22,6 +22,8 @@ import taskRoutes from './modules/tasks/task.routes.js';
 
 import myTaskRoutes from './modules/tasks/myTask.routes.js';
 
+import chatRoutes from './modules/chat/chat.routes.js';
+
 const app = express();
 
 app.disable('x-powered-by');
@@ -82,6 +84,11 @@ app.use('/api/tasks', myTaskRoutes);
 app.use(
     '/api/workspaces/:id/projects',
     projectRoutes
+);
+
+app.use(
+    '/api/workspaces/:workspaceId/chat',
+    chatRoutes
 );
 
 app.use('/api/workspaces', workspaceRoutes);

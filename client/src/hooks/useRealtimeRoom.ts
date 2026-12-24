@@ -29,6 +29,9 @@ import type {
     WorkspaceContentChangeEvent
 } from '../types/realtime.types';
 
+import {
+    clearWorkspacePendingMessages
+} from '../lib/pendingChatMessages';
 
 type RoomResponse =
     | {
@@ -58,6 +61,11 @@ export const useRealtimeRoom = (): number => {
 
     const userId = useAppSelector(
         state => state.auth.user?.id
+    );
+
+    const sessionGeneration = useAppSelector(
+
+        state => state.auth.sessionGeneration
     );
 
     const isInitialized = useAppSelector(
@@ -117,7 +125,11 @@ export const useRealtimeRoom = (): number => {
         const isCurrentUser = () => (
 
             !disposed &&
-            store.getState().auth.user?.id === userId
+
+            store.getState().auth.user?.id === userId &&
+
+            store.getState().auth.sessionGeneration ===
+            sessionGeneration
         );
 
 
@@ -243,6 +255,8 @@ export const useRealtimeRoom = (): number => {
                             workspaceId !== null
                         ) {
 
+                            clearWorkspacePendingMessages(workspaceId);
+
                             clearRetry();
 
                             void loadWorkspaces();
@@ -293,12 +307,31 @@ export const useRealtimeRoom = (): number => {
             if (!isCurrentRoute()) return;
 
 
-            if (workspaceId !== null) {
+            const isWorkspaceChat =
+
+                workspaceId !== null &&
+
+                !projectId &&
+
+                new URLSearchParams(
+                    window.location.search
+                ).get('tab') === 'chat';
+
+
+            if (
+
+                workspaceId !== null &&
+
+                !isWorkspaceChat
+
+            ) {
 
                 setWorkspaceAccessRevision(
+
                     previous => previous + 1
                 );
             }
+
 
             subscribe();
         };
@@ -322,6 +355,10 @@ export const useRealtimeRoom = (): number => {
             ) {
                 return;
             }
+
+            clearWorkspacePendingMessages(
+                event.workspaceId
+            );
 
 
             console.log(
@@ -528,6 +565,7 @@ export const useRealtimeRoom = (): number => {
         projectId,
         userId,
         isInitialized,
+        sessionGeneration,
         navigate,
         loadWorkspaces
     ]);

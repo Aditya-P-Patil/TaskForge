@@ -59,6 +59,7 @@ export const PERMISSIONS = {
 
     // Collaboration permissions
 
+    MESSAGE_VIEW: ALL_ROLES,
     MESSAGE_SEND: ALL_ROLES,
     COMMENT_CREATE: ALL_ROLES,
     ATTACHMENT_UPLOAD: ALL_ROLES

@@ -1,0 +1,26 @@
+$kind: http-request
+url: http://localhost:5000/api/workspaces/{{workspaceId}}/chat/general/messages?limit=3
+method: GET
+queryParams:
+  limit: "3"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+
+          const response = pm.response.json();
+
+          const cursor = response.data.pagination.nextCursor;
+
+          if (cursor) {
+              pm.collectionVariables.set("messageCursor", cursor);
+          } else {
+              pm.collectionVariables.unset("messageCursor");
+          }
+      }
+    language: text/javascript
+order: 3000

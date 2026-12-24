@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:5000/api/workspaces/{{workspaceId}}/chat/general/messages
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"content\": \"Another message from TaskForge!\",\r
+
+    \    \"clientMessageId\": \"{{$guid}}\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 2000

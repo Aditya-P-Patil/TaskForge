@@ -1,3 +1,7 @@
+import type {
+    ChatMessage
+} from './chat.types';
+
 export type TaskChangeKind =
     | 'CREATED'
     | 'UPDATED'
@@ -29,3 +33,21 @@ export type WorkspaceContentChangeEvent =
         workspaceId: string;
         projectId: string;
     };
+
+export interface ChatMessageEvent {
+
+    workspaceId: string;
+
+    message: ChatMessage;
+}
+
+export interface ChatTypingEvent {
+
+    workspaceId: string;
+
+    channelId: string;
+
+    userId: string;
+
+    name: string;
+}

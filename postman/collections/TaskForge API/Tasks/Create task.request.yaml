@@ -5,11 +5,11 @@ body:
   type: json
   content: "{\r
 
-    \    \"title\": \"Do DP from striver\",\r
+    \    \"title\": \"Do know languages\",\r
 
-    \    \"description\": \"learn backtracking first\",\r
+    \    \"description\": \"learn coding first\",\r
 
-    \    \"status\": \"TO_DO\",\r
+    \    \"status\": \"DONE\",\r
 
     \    \"priority\": \"HIGH\",\r
 

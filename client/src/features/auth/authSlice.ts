@@ -12,12 +12,14 @@ interface AuthState {
     user: User | null;
     accessToken: string | null;
     isInitialized: boolean;
+    sessionGeneration: number;
 }
 
 const initialState: AuthState = {
     user: null,
     accessToken: null,
-    isInitialized: false
+    isInitialized: false,
+    sessionGeneration: 0
 };
 
 const authSlice = createSlice({
@@ -29,7 +31,12 @@ const authSlice = createSlice({
             state,
             action: PayloadAction<AuthData>
         ) => {
+            if (state.user?.id !== action.payload.user.id) {
+                state.sessionGeneration++;
+            }
+
             state.user = action.payload.user;
+
             state.accessToken =
                 action.payload.accessToken;
 
@@ -37,6 +44,8 @@ const authSlice = createSlice({
         },
 
         clearCredentials: (state) => {
+            state.sessionGeneration++;
+
             state.user = null;
             state.accessToken = null;
             state.isInitialized = true;

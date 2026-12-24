@@ -14,7 +14,12 @@ import type {
 } from '../types/auth.types';
 
 interface RetryConfig extends InternalAxiosRequestConfig {
+
     _retry?: boolean;
+
+    _authUserId?: string | null;
+
+    _authSessionGeneration?: number;
 }
 
 const config = {
@@ -105,19 +110,60 @@ export const refreshAccessToken = (): Promise<string> => {
     return refreshPromise;
 };
 
-api.interceptors.request.use(config => {
+api.interceptors.request.use(
+    config => {
 
-    const token = store.getState().auth.accessToken;
+        const request = config as RetryConfig;
 
-    if (token) {
-        config.headers.set(
-            'Authorization',
-            `Bearer ${token}`
-        );
+        const auth = store.getState().auth;
+
+        const currentUserId = auth.user?.id ?? null;
+
+        if (
+            request._authUserId !== undefined &&
+
+            request._authUserId !== currentUserId
+        ) {
+            throw new Error('AUTH_USER_CHANGED');
+        }
+
+        if (
+            request._authSessionGeneration !== undefined &&
+
+            request._authSessionGeneration !==
+            auth.sessionGeneration
+        ) {
+            throw new Error('AUTH_SESSION_CHANGED');
+        }
+
+        request._authUserId = currentUserId;
+
+        request._authSessionGeneration =
+            auth.sessionGeneration;
+
+        if (auth.accessToken) {
+
+            config.headers.set(
+                'Authorization',
+                `Bearer ${auth.accessToken}`
+            );
+
+        } else {
+
+            config.headers.delete('Authorization');
+        }
+
+        return config;
+    },
+
+    error => {
+        throw error;
+    },
+
+    {
+        synchronous: true
     }
-
-    return config;
-});
+);
 
 const excludedRoutes = [
     '/auth/login',
@@ -142,6 +188,28 @@ api.interceptors.response.use(
             excludedRoutes.includes(originalRequest.url ?? '')
         ) {
             return Promise.reject(error);
+        }
+
+        if (
+
+            originalRequest._authUserId !==
+
+            (store.getState().auth.user?.id ?? null)
+
+        ) {
+
+            return Promise.reject(
+                new Error('AUTH_USER_CHANGED')
+            );
+        }
+
+        if (
+            originalRequest._authSessionGeneration !==
+            store.getState().auth.sessionGeneration
+        ) {
+            return Promise.reject(
+                new Error('AUTH_SESSION_CHANGED')
+            );
         }
 
         originalRequest._retry = true;

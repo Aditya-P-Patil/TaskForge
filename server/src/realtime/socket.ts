@@ -17,12 +17,20 @@ import {
 } from './room.handlers.js';
 
 import {
+    registerChatTypingHandlers
+} from './chatTyping.handlers.js';
+
+import {
     initializeTaskEvents
 } from './task.events.js';
 
 import {
     initializeWorkspaceEvents
 } from './workspace.events.js';
+
+import {
+    initializeChatEvents
+} from './chat.events.js';
 
 import { userRoom } from './rooms.js';
 
@@ -107,6 +115,8 @@ export const createSocketServer = (
 
         registerRoomHandlers(socket);
 
+        registerChatTypingHandlers(io, socket);
+
         let expiryTimer:
             ReturnType<typeof setTimeout> | undefined;
 
@@ -157,6 +167,8 @@ export const createSocketServer = (
     initializeTaskEvents(io);
 
     initializeWorkspaceEvents(io);
+
+    initializeChatEvents(io);
 
     return io;
 };

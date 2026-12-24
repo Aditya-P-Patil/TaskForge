@@ -59,6 +59,7 @@ model User {
   createdProjects Project[]         @relation("ProjectCreator")
   createdTasks    Task[]            @relation("TaskCreator")
   assignedTasks   Task[]            @relation("TaskAssignee")
+  sentMessages    Message[]         @relation("MessageSender")
 
   @@map("users")
 }
@@ -90,6 +91,7 @@ model Workspace {
   members     WorkspaceMember[]
   invitations Invitation[]
   projects    Project[]
+  channels    Channel[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -186,4 +188,40 @@ model Task {
   @@index([assigneeId, status])
   @@index([createdById])
   @@map("tasks")
+}
+
+model Channel {
+  id          String  @id @default(uuid()) @db.Uuid
+  workspaceId String  @db.Uuid
+  name        String  @db.VarChar(100)
+  description String? @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@unique([workspaceId, name])
+  @@map("channels")
+}
+
+model Message {
+  id              String @id @default(uuid()) @db.Uuid
+  channelId       String @db.Uuid
+  senderId        String @db.Uuid
+  clientMessageId String @db.Uuid
+
+  content String @db.VarChar(4000)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender  User    @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@unique([channelId, senderId, clientMessageId])
+  @@index([channelId, createdAt, id])
+  @@index([senderId])
+  @@map("messages")
 }
