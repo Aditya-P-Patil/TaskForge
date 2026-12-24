@@ -17,9 +17,13 @@ export const generateAccessToken = (
     );
 };
 
-export const verifyAccessToken = (
+export const verifyAccessTokenClaims = (
     token: string
-): string => {
+): {
+    userId: string;
+    expiresAt: number;
+} => {
+
     const payload = jwt.verify(
         token,
         env.JWT_ACCESS_SECRET,
@@ -32,12 +36,26 @@ export const verifyAccessToken = (
 
     if (
         typeof payload === 'string' ||
-        typeof payload.sub !== 'string'
+        typeof payload.sub !== 'string' ||
+        typeof payload.exp !== 'number' ||
+        !Number.isFinite(payload.exp)
     ) {
+
         throw new Error('Invalid token payload');
     }
 
-    return payload.sub;
+    return {
+        userId: payload.sub,
+        expiresAt: payload.exp * 1000
+    };
+};
+
+
+export const verifyAccessToken = (
+    token: string
+): string => {
+
+    return verifyAccessTokenClaims(token).userId;
 };
 
 export const generateRefreshToken = (): string => {

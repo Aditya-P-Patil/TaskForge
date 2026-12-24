@@ -81,6 +81,11 @@ import { getTaskStats }
 import type { TaskStats }
     from '../../types/task.types';
 
+import {
+    useProjectTaskRevision,
+    useProjectContextRevision
+} from '../../hooks/useProjectTaskRevision';
+
 const formatDate = (date: string | null) => {
 
     if (!date) return 'Not set';
@@ -202,6 +207,11 @@ function ProjectDetails({
     const workspaceUrl =
         `/workspaces/${workspaceId}?tab=projects`;
 
+    const contextRevision =
+        useProjectContextRevision(
+            workspaceId,
+            projectId
+        );
 
     useEffect(() => {
 
@@ -260,7 +270,12 @@ function ProjectDetails({
             cancelled = true;
         };
 
-    }, [workspaceId, projectId, reload]);
+    }, [
+        workspaceId,
+        projectId,
+        reload,
+        contextRevision
+    ]);
 
     const canLoadTaskStats = Boolean(
         workspace &&
@@ -268,6 +283,13 @@ function ProjectDetails({
         !isLoading &&
         hasPermission(workspace.role, 'TASK_VIEW')
     );
+
+    const realtimeRevision =
+        useProjectTaskRevision(
+            workspaceId,
+            projectId,
+            canLoadTaskStats
+        );
 
     useEffect(() => {
 
@@ -310,7 +332,8 @@ function ProjectDetails({
         workspaceId,
         projectId,
         canLoadTaskStats,
-        statsReload
+        statsReload,
+        realtimeRevision
     ]);
 
     useEffect(() => {
@@ -1007,6 +1030,7 @@ function ProjectDetails({
                         workspace={workspace}
                         projectId={project.id}
                         onTasksChanged={refreshStats}
+                        realtimeRevision={realtimeRevision}
                     />
 
                 </div>

@@ -23,6 +23,9 @@ import toast from 'react-hot-toast';
 import Logo from '../components/ui/Logo';
 import Button from '../components/ui/Button';
 
+import RealtimeConnectionStatus
+    from '../components/ui/RealtimeConnectionStatus';
+
 import {
     useAppDispatch,
     useAppSelector
@@ -49,7 +52,17 @@ const upcomingNavigation = [
     { icon: Settings, label: 'Settings' }
 ];
 
-export default function DashboardLayout() {
+interface Props {
+
+    workspaceAccessRevision: number;
+}
+
+
+export default function DashboardLayout({
+
+    workspaceAccessRevision
+
+}: Props) {
 
     const user = useAppSelector(
         state => state.auth.user
@@ -385,6 +398,8 @@ export default function DashboardLayout() {
 
                     <div className="flex items-center gap-4">
 
+                        <RealtimeConnectionStatus />
+
                         <button
                             disabled
                             aria-label="Notifications coming soon"
@@ -406,7 +421,9 @@ export default function DashboardLayout() {
                 </header>
 
                 <main className="p-5 md:p-8">
-                    <Outlet />
+
+                    <Outlet key={workspaceAccessRevision} />
+
                 </main>
 
             </div>

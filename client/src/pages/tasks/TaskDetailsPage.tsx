@@ -82,6 +82,9 @@ import type {
     WorkspaceMember
 } from '../../types/workspace.types';
 
+import {
+    useProjectTaskRevision
+} from '../../hooks/useProjectTaskRevision';
 
 const formatDate = (date: string | null) => {
 
@@ -214,6 +217,19 @@ function TaskDetails({
 
     const tasksUrl = `${projectUrl}?tab=tasks`;
 
+    const realtimeRevision =
+        useProjectTaskRevision(
+
+            workspaceId,
+
+            projectId,
+
+            Boolean(userId),
+
+            taskId
+
+        );
+
 
     // Load workspace, project and task
 
@@ -294,7 +310,13 @@ function TaskDetails({
 
         };
 
-    }, [workspaceId, projectId, taskId, reload]);
+    }, [
+        workspaceId,
+        projectId,
+        taskId,
+        reload,
+        realtimeRevision
+    ]);
 
 
     // Load workspace members for assignment
@@ -516,7 +538,7 @@ function TaskDetails({
         task.status !== 'DONE' &&
         !!task.dueDate &&
         new Date(task.dueDate).getTime() <
-            new Date().getTime();
+        new Date().getTime();
 
 
     // Task information cards
@@ -701,91 +723,91 @@ function TaskDetails({
                     canChangeStatus ||
                     canDelete) && (
 
-                    <div className="mt-6 flex flex-wrap
+                        <div className="mt-6 flex flex-wrap
                                     items-center gap-3
                                     border-t
                                     border-slate-800 pt-5">
 
-                        {canEdit && (
+                            {canEdit && (
 
-                            <Button
-                                variant="secondary"
-                                onClick={() =>
-                                    setActiveModal('edit')
-                                }
-                            >
+                                <Button
+                                    variant="secondary"
+                                    onClick={() =>
+                                        setActiveModal('edit')
+                                    }
+                                >
 
-                                <Pencil size={16} />
+                                    <Pencil size={16} />
 
-                                Edit
+                                    Edit
 
-                            </Button>
+                                </Button>
 
-                        )}
-
-
-                        {canAssign && (
-
-                            <Button
-                                variant="secondary"
-                                disabled={
-                                    isMembersLoading ||
-                                    !!membersError
-                                }
-                                onClick={() =>
-                                    setActiveModal('assign')
-                                }
-                            >
-
-                                <UserRoundPlus size={16} />
-
-                                {task.assigneeId
-                                    ? 'Reassign'
-                                    : 'Assign'}
-
-                            </Button>
-
-                        )}
+                            )}
 
 
-                        {canChangeStatus && (
+                            {canAssign && (
 
-                            <Button
-                                variant="secondary"
-                                onClick={() =>
-                                    setActiveModal('status')
-                                }
-                            >
+                                <Button
+                                    variant="secondary"
+                                    disabled={
+                                        isMembersLoading ||
+                                        !!membersError
+                                    }
+                                    onClick={() =>
+                                        setActiveModal('assign')
+                                    }
+                                >
 
-                                <RefreshCw size={16} />
+                                    <UserRoundPlus size={16} />
 
-                                Update status
+                                    {task.assigneeId
+                                        ? 'Reassign'
+                                        : 'Assign'}
 
-                            </Button>
+                                </Button>
 
-                        )}
+                            )}
 
 
-                        {canDelete && (
+                            {canChangeStatus && (
 
-                            <Button
-                                variant="danger"
-                                onClick={() =>
-                                    setActiveModal('delete')
-                                }
-                            >
+                                <Button
+                                    variant="secondary"
+                                    onClick={() =>
+                                        setActiveModal('status')
+                                    }
+                                >
 
-                                <Trash2 size={16} />
+                                    <RefreshCw size={16} />
 
-                                Delete
+                                    Update status
 
-                            </Button>
+                                </Button>
 
-                        )}
+                            )}
 
-                    </div>
 
-                )}
+                            {canDelete && (
+
+                                <Button
+                                    variant="danger"
+                                    onClick={() =>
+                                        setActiveModal('delete')
+                                    }
+                                >
+
+                                    <Trash2 size={16} />
+
+                                    Delete
+
+                                </Button>
+
+                            )}
+
+                        </div>
+
+                    )}
 
 
                 {canAssign && membersError && (

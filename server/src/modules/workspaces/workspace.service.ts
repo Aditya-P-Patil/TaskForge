@@ -1,3 +1,8 @@
+import {
+    publishWorkspaceAccessChange,
+    publishWorkspaceContentChange
+} from '../../realtime/workspace.events.js';
+
 import * as workspaceRepository
     from './workspace.repository.js';
 
@@ -137,34 +142,78 @@ export const updateWorkspace = async (
 };
 
 export const deleteWorkspace = async (
+
     workspaceId: string,
     userId: string
+
 ) => {
 
-    return workspaceRepository.withWorkspaceTransaction(
-        workspaceId,
+    const { result, affectedUserIds } =
+        await workspaceRepository.withWorkspaceTransaction(
 
-        async tx => {
+            workspaceId,
 
-            const membership = requireMembership(
-                await workspaceRepository.findMembership(
-                    workspaceId,
-                    userId,
-                    tx
-                )
-            );
+            async tx => {
 
-            requirePermission(
-                membership.role,
-                'WORKSPACE_DELETE'
-            );
+                const membership = requireMembership(
 
-            return workspaceRepository.deleteWorkspace(
+                    await workspaceRepository.findMembership(
+                        workspaceId,
+                        userId,
+                        tx
+                    )
+                );
+
+
+                requirePermission(
+                    membership.role,
+                    'WORKSPACE_DELETE'
+                );
+
+
+                // Capture members before the workspace
+                // and its memberships are deleted.
+
+                const members =
+                    await workspaceRepository.findWorkspaceMembers(
+                        workspaceId,
+                        tx
+                    );
+
+                const affectedUserIds =
+                    members.map(member => member.userId);
+
+
+                const result =
+                    await workspaceRepository.deleteWorkspace(
+                        workspaceId,
+                        tx
+                    );
+
+
+                return {
+                    result,
+                    affectedUserIds
+                };
+            }
+        );
+
+
+    // Notify former members only after the deletion commits.
+
+    await Promise.all(
+
+        affectedUserIds.map(memberId =>
+
+            publishWorkspaceAccessChange(
                 workspaceId,
-                tx
-            );
-        }
+                memberId
+            )
+        )
     );
+
+
+    return result;
 };
 
 export const getWorkspaceMembers = async (
@@ -199,135 +248,208 @@ export const getWorkspaceMembers = async (
 };
 
 export const removeWorkspaceMember = async (
+
     workspaceId: string,
     actorId: string,
     targetUserId: string
+
 ) => {
 
-    return workspaceRepository.withWorkspaceTransaction(
+    const result =
+        await workspaceRepository.withWorkspaceTransaction(
+
+            workspaceId,
+
+            async tx => {
+
+                const actor = requireMembership(
+
+                    await workspaceRepository.findMembership(
+                        workspaceId,
+                        actorId,
+                        tx
+                    )
+                );
+
+                requirePermission(
+                    actor.role,
+                    'MEMBER_REMOVE'
+                );
+
+
+                if (
+                    actorId.toLowerCase() ===
+                    targetUserId.toLowerCase()
+                ) {
+
+                    throw new AppError(
+                        'You cannot remove yourself',
+                        400,
+                        'SELF_REMOVAL_NOT_ALLOWED'
+                    );
+                }
+
+
+                const target =
+                    await workspaceRepository.findMembership(
+                        workspaceId,
+                        targetUserId,
+                        tx
+                    );
+
+                if (!target) {
+
+                    throw new AppError(
+                        'Workspace member not found',
+                        404,
+                        'MEMBER_NOT_FOUND'
+                    );
+                }
+
+
+                if (
+                    !canRemoveMember(
+                        actor.role,
+                        target.role
+                    )
+                ) {
+
+                    throw new AppError(
+                        'You cannot remove this member',
+                        403,
+                        'MEMBER_REMOVAL_FORBIDDEN'
+                    );
+                }
+
+
+                return workspaceRepository
+                    .deleteWorkspaceMember(
+                        workspaceId,
+                        targetUserId,
+                        tx
+                    );
+            }
+        );
+
+
+    await publishWorkspaceAccessChange(
         workspaceId,
-
-        async tx => {
-
-            const actor = requireMembership(
-                await workspaceRepository.findMembership(
-                    workspaceId,
-                    actorId,
-                    tx
-                )
-            );
-
-            requirePermission(
-                actor.role,
-                'MEMBER_REMOVE'
-            );
-
-            if (actorId === targetUserId) {
-                throw new AppError(
-                    'You cannot remove yourself',
-                    400,
-                    'SELF_REMOVAL_NOT_ALLOWED'
-                );
-            }
-
-            const target =
-                await workspaceRepository.findMembership(
-                    workspaceId,
-                    targetUserId,
-                    tx
-                );
-
-            if (!target) {
-                throw new AppError(
-                    'Workspace member not found',
-                    404,
-                    'MEMBER_NOT_FOUND'
-                );
-            }
-
-            if (!canRemoveMember(actor.role, target.role)) {
-                throw new AppError(
-                    'You cannot remove this member',
-                    403,
-                    'MEMBER_REMOVAL_FORBIDDEN'
-                );
-            }
-
-            return workspaceRepository.deleteWorkspaceMember(
-                workspaceId,
-                targetUserId,
-                tx
-            );
-        }
+        targetUserId
     );
+
+    await publishWorkspaceContentChange(
+        workspaceId,
+        {
+            kind: 'MEMBERS_CHANGED'
+        },
+        targetUserId
+    );
+
+    return result;
 };
 
 export const updateMemberRole = async (
+
     workspaceId: string,
     actorId: string,
     targetUserId: string,
     input: UpdateMemberRoleInput
+
 ) => {
 
-    return workspaceRepository.withWorkspaceTransaction(
+    const result =
+        await workspaceRepository.withWorkspaceTransaction(
+
+            workspaceId,
+
+            async tx => {
+
+                const actor = requireMembership(
+
+                    await workspaceRepository.findMembership(
+                        workspaceId,
+                        actorId,
+                        tx
+                    )
+                );
+
+
+                requirePermission(
+                    actor.role,
+                    'MEMBER_ROLE_UPDATE'
+                );
+
+
+                if (
+                    actorId.toLowerCase() ===
+                    targetUserId.toLowerCase()
+                ) {
+
+                    throw new AppError(
+                        'You cannot modify your own role',
+                        400,
+                        'SELF_ROLE_UPDATE_NOT_ALLOWED'
+                    );
+                }
+
+
+                const target =
+                    await workspaceRepository.findMembership(
+                        workspaceId,
+                        targetUserId,
+                        tx
+                    );
+
+
+                if (!target) {
+
+                    throw new AppError(
+                        'Workspace member not found',
+                        404,
+                        'MEMBER_NOT_FOUND'
+                    );
+                }
+
+
+                if (
+                    !canChangeMemberRole(
+                        actor.role,
+                        target.role,
+                        input.role
+                    )
+                ) {
+
+                    throw new AppError(
+                        'You cannot perform this role change',
+                        403,
+                        'ROLE_UPDATE_FORBIDDEN'
+                    );
+                }
+
+
+                return workspaceRepository
+                    .updateWorkspaceMemberRole(
+                        workspaceId,
+                        targetUserId,
+                        input.role,
+                        tx
+                    );
+            }
+        );
+
+
+    await publishWorkspaceAccessChange(
         workspaceId,
-
-        async tx => {
-
-            const actor = requireMembership(
-                await workspaceRepository.findMembership(
-                    workspaceId,
-                    actorId,
-                    tx
-                )
-            );
-
-            requirePermission(
-                actor.role,
-                'MEMBER_ROLE_UPDATE'
-            );
-
-            if (actorId === targetUserId) {
-                throw new AppError(
-                    'You cannot modify your own role',
-                    400,
-                    'SELF_ROLE_UPDATE_NOT_ALLOWED'
-                );
-            }
-
-            const target =
-                await workspaceRepository.findMembership(
-                    workspaceId,
-                    targetUserId,
-                    tx
-                );
-
-            if (!target) {
-                throw new AppError(
-                    'Workspace member not found',
-                    404,
-                    'MEMBER_NOT_FOUND'
-                );
-            }
-
-            if (!canChangeMemberRole(
-                actor.role,
-                target.role,
-                input.role
-            )) {
-                throw new AppError(
-                    'You cannot perform this role change',
-                    403,
-                    'ROLE_UPDATE_FORBIDDEN'
-                );
-            }
-
-            return workspaceRepository.updateWorkspaceMemberRole(
-                workspaceId,
-                targetUserId,
-                input.role,
-                tx
-            );
-        }
+        targetUserId
     );
+
+    await publishWorkspaceContentChange(
+        workspaceId,
+        {
+            kind: 'MEMBERS_CHANGED'
+        },
+        targetUserId
+    );
+
+    return result;
 };

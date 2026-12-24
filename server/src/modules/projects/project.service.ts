@@ -1,3 +1,7 @@
+import {
+    publishWorkspaceContentChange
+} from '../../realtime/workspace.events.js';
+
 import { AppError } from '../../utils/AppError.js';
 
 import * as projectRepository
@@ -199,12 +203,14 @@ export const updateProject = async (
 };
 
 export const deleteProject = async (
+
     workspaceId: string,
     projectId: string,
     userId: string
+
 ) => {
 
-    return withProjectPermission(
+    const result = await withProjectPermission(
 
         workspaceId,
         userId,
@@ -213,12 +219,14 @@ export const deleteProject = async (
         async tx => {
 
             requireProject(
+
                 await projectRepository.findProjectById(
                     workspaceId,
                     projectId,
                     tx
                 )
             );
+
 
             return projectRepository.deleteProject(
                 workspaceId,
@@ -227,4 +235,16 @@ export const deleteProject = async (
             );
         }
     );
+
+
+    await publishWorkspaceContentChange(
+        workspaceId,
+        {
+            kind: 'PROJECT_DELETED',
+            projectId
+        }
+    );
+
+
+    return result;
 };

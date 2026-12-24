@@ -62,6 +62,7 @@ interface Props {
     workspace: Workspace;
     projectId: string;
     onTasksChanged?: () => void;
+    realtimeRevision?: number;
 }
 
 const PAGE_SIZE = 10;
@@ -118,7 +119,8 @@ const sortOptions = [
 export default function ProjectTasks({
     workspace,
     projectId,
-    onTasksChanged
+    onTasksChanged,
+    realtimeRevision = 0
 }: Props) {
 
     const userId = useAppSelector(
@@ -366,7 +368,8 @@ export default function ProjectTasks({
         assigneeId,
         selectedSort,
         page,
-        reload
+        reload,
+        realtimeRevision
     ]);
 
 

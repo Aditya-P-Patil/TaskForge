@@ -33,6 +33,11 @@ import type {
     MyTaskQuery
 } from './task.types.js';
 
+import {
+    publishTaskChange,
+    type TaskChangeKind
+} from '../../realtime/task.events.js';
+
 
 const withTaskPermission = async <T>(
     workspaceId: string,
@@ -88,6 +93,93 @@ const withTaskPermission = async <T>(
     );
 };
 
+const withTaskMutation = async <
+    T extends {
+        id: string;
+        assigneeId?: string | null;
+    }
+>(
+
+    workspaceId: string,
+
+    projectId: string,
+
+    userId: string,
+
+    permission: Permission,
+
+    kind: TaskChangeKind,
+
+    existingTaskId: string | null,
+
+    operation: (
+        tx: Prisma.TransactionClient,
+        role: WorkspaceRole
+    ) => Promise<T>
+
+): Promise<T> => {
+
+    const { result, affectedUserIds } =
+
+        await withTaskPermission(
+
+            workspaceId,
+            projectId,
+            userId,
+            permission,
+
+            async (tx, role) => {
+
+                const previousTask =
+                    existingTaskId
+
+                        ? await taskRepository.findTaskById(
+                            projectId,
+                            existingTaskId,
+                            tx
+                        )
+
+                        : null;
+
+                const result =
+                    await operation(tx, role);
+
+                const affectedUsers =
+                    new Set<string>();
+
+                if (previousTask?.assigneeId) {
+
+                    affectedUsers.add(
+                        previousTask.assigneeId
+                    );
+                }
+
+                if (result.assigneeId) {
+
+                    affectedUsers.add(
+                        result.assigneeId
+                    );
+                }
+
+                return {
+                    result,
+                    affectedUserIds: [...affectedUsers]
+                };
+            }
+        );
+
+    void publishTaskChange(
+
+        workspaceId,
+        projectId,
+        result.id,
+        kind,
+        affectedUserIds
+
+    );
+
+    return result;
+};
 
 const requireTask = <T>(
     task: T | null
@@ -133,12 +225,14 @@ export const createTask = async (
     input: CreateTaskInput
 ) => {
 
-    return withTaskPermission(
+    return withTaskMutation(
 
         workspaceId,
         projectId,
         userId,
         'TASK_CREATE',
+        'CREATED',
+        null,
 
         async tx => {
 
@@ -229,12 +323,14 @@ export const updateTask = async (
     input: UpdateTaskInput
 ) => {
 
-    return withTaskPermission(
+    return withTaskMutation(
 
         workspaceId,
         projectId,
         userId,
         'TASK_UPDATE',
+        'UPDATED',
+        taskId,
 
         async tx => {
 
@@ -310,12 +406,14 @@ export const deleteTask = async (
     userId: string
 ) => {
 
-    return withTaskPermission(
+    return withTaskMutation(
 
         workspaceId,
         projectId,
         userId,
         'TASK_DELETE',
+        'DELETED',
+        taskId,
 
         async tx => {
 
@@ -344,12 +442,14 @@ export const assignTask = async (
     input: AssignTaskInput
 ) => {
 
-    return withTaskPermission(
+    return withTaskMutation(
 
         workspaceId,
         projectId,
         userId,
         'TASK_ASSIGN',
+        'ASSIGNMENT_CHANGED',
+        taskId,
 
         async tx => {
 
@@ -399,12 +499,14 @@ export const updateTaskStatus = async (
     input: UpdateTaskStatusInput
 ) => {
 
-    return withTaskPermission(
+    return withTaskMutation(
 
         workspaceId,
         projectId,
         userId,
         'TASK_UPDATE_ASSIGNED',
+        'STATUS_CHANGED',
+        taskId,
 
         async (tx, role) => {
 

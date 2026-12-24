@@ -32,7 +32,20 @@ import MyTasksPage
 import InvitePage
     from './pages/invitations/InvitePage';
 
+import {
+    useSocketConnection
+} from './hooks/useSocketConnection';
+
+import {
+    useRealtimeRoom
+} from './hooks/useRealtimeRoom';
+
 function App() {
+
+    useSocketConnection();
+
+    const workspaceAccessRevision =
+        useRealtimeRoom();
 
     return (
         <Routes>
@@ -67,7 +80,15 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
 
-                <Route element={<DashboardLayout />}>
+                <Route
+                    element={
+                        <DashboardLayout
+                            workspaceAccessRevision={
+                                workspaceAccessRevision
+                            }
+                        />
+                    }
+                >
 
                     <Route
                         path="/dashboard"

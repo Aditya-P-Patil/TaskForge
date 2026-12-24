@@ -42,6 +42,9 @@ import type {
     TaskSortOrder
 } from '../../types/task.types';
 
+import {
+    useMyTasksRevision
+} from '../../hooks/useTaskScopeRevision';
 
 const PAGE_SIZE = 10;
 
@@ -158,6 +161,9 @@ function MyTasks({
 
     const selectedSort = sortOptions[sortIndex];
 
+    const realtimeRevision =
+        useMyTasksRevision(Boolean(userId));
+
 
     // Fetch assigned tasks
 
@@ -249,7 +255,8 @@ function MyTasks({
         priority,
         selectedSort,
         page,
-        reload
+        reload,
+        realtimeRevision
     ]);
 
 
@@ -562,7 +569,7 @@ function MyTasks({
                 </div>
 
 
-            /* Error state */
+                /* Error state */
 
             ) : error ? (
 
@@ -603,13 +610,10 @@ function MyTasks({
 
                             ? '0 assigned tasks'
 
-                            : `Showing ${
-                                (page - 1) * PAGE_SIZE + 1
-                            }-${
-                                (page - 1) * PAGE_SIZE +
-                                tasks.length
-                            } of ${
-                                pagination.total
+                            : `Showing ${(page - 1) * PAGE_SIZE + 1
+                            }-${(page - 1) * PAGE_SIZE +
+                            tasks.length
+                            } of ${pagination.total
                             } assigned tasks`
                         }
 

@@ -33,36 +33,74 @@ const refreshApi = axios.create(config);
 
 let refreshPromise: Promise<string> | null = null;
 
+let refreshOwner:
+    ReturnType<typeof store.getState>['auth'] | null = null;
+
+
 export const refreshAccessToken = (): Promise<string> => {
 
-    if (!refreshPromise) {
+    const authAtStart = store.getState().auth;
 
-        refreshPromise = refreshApi
-            .post<AuthResponse>('/auth/refresh')
+    if (refreshPromise) {
 
-            .then(response => {
-                const data = response.data.data;
+        if (refreshOwner !== authAtStart) {
 
-                store.dispatch(setCredentials(data));
+            return Promise.reject(
+                new Error('AUTH_STATE_CHANGED')
+            );
+        }
 
-                return data.accessToken;
-            })
-
-            .catch(error => {
-                if (
-                    axios.isAxiosError(error) &&
-                    error.response?.status === 401
-                ) {
-                    store.dispatch(clearCredentials());
-                }
-
-                throw error;
-            })
-
-            .finally(() => {
-                refreshPromise = null;
-            });
+        return refreshPromise;
     }
+
+    refreshOwner = authAtStart;
+
+    refreshPromise = refreshApi
+        .post<AuthResponse>('/auth/refresh')
+
+        .then(response => {
+
+            if (store.getState().auth !== authAtStart) {
+
+                throw new Error('AUTH_STATE_CHANGED');
+            }
+
+            const data = response.data.data;
+
+            if (
+                authAtStart.user &&
+                data.user.id !== authAtStart.user.id
+            ) {
+
+                store.dispatch(clearCredentials());
+
+                throw new Error('AUTH_USER_CHANGED');
+            }
+
+            store.dispatch(setCredentials(data));
+
+            return data.accessToken;
+        })
+
+        .catch(error => {
+
+            if (
+                store.getState().auth === authAtStart &&
+                axios.isAxiosError(error) &&
+                error.response?.status === 401
+            ) {
+
+                store.dispatch(clearCredentials());
+            }
+
+            throw error;
+        })
+
+        .finally(() => {
+
+            refreshPromise = null;
+            refreshOwner = null;
+        });
 
     return refreshPromise;
 };

@@ -66,6 +66,10 @@ import WorkspaceInvitations
 import WorkspaceProjects
     from '../../components/projects/WorkspaceProjects';
 
+import {
+    useWorkspaceTaskRevision
+} from '../../hooks/useTaskScopeRevision';
+
 type Tab =
     | 'Overview'
     | 'Projects'
@@ -118,6 +122,15 @@ function WorkspaceDetails({
     const [error, setError] = useState('');
     const [reload, setReload] = useState(0);
 
+    const realtimeRevision =
+        useWorkspaceTaskRevision(
+
+            workspaceId,
+
+            Boolean(userId)
+
+        );
+
     const [searchParams, setSearchParams] =
         useSearchParams();
 
@@ -167,6 +180,8 @@ function WorkspaceDetails({
 
                 setWorkspace(response.data.workspace);
 
+                setError('');
+
             } catch (error) {
 
                 if (cancelled) return;
@@ -188,7 +203,11 @@ function WorkspaceDetails({
             cancelled = true;
         };
 
-    }, [workspaceId, reload]);
+    }, [
+        workspaceId,
+        reload,
+        realtimeRevision
+    ]);
 
     useEffect(() => {
 
