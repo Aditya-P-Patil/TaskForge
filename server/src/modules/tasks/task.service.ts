@@ -144,6 +144,23 @@ const withTaskMutation = async <
                 const result =
                     await operation(tx, role);
 
+                if (
+
+                    kind === 'CREATED' ||
+
+                    kind === 'DELETED'
+
+                ) {
+
+                    await workspaceRepository
+                        .bumpWorkspaceTaskCountRevision(
+
+                            workspaceId,
+
+                            tx
+                        );
+                }
+
                 const affectedUsers =
                     new Set<string>();
 

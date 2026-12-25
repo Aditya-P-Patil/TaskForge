@@ -18,6 +18,20 @@ const envSchema = z.object({
 
     DATABASE_URL: z.string().min(1),
 
+    REDIS_URL: z.url()
+        .refine(
+            value => /^rediss?:\/\//.test(value),
+            'Invalid Redis URL protocol'
+        )
+        .optional(),
+
+    SOCKET_REDIS_ADAPTER_ENABLED: z.enum([
+        'true',
+        'false'
+    ])
+        .default('false')
+        .transform(value => value === 'true'),
+
     JWT_ACCESS_SECRET: z.string().min(64),
 
     JWT_ACCESS_EXPIRES_IN: z.coerce.number()

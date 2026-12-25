@@ -13,6 +13,11 @@ import {
     hasPermission
 } from '../modules/workspaces/workspace.permissions.js';
 
+import { z } from 'zod';
+
+import {
+    registerClusterEvent
+} from './clusterEvents.js';
 
 export interface WorkspaceAccessChangeEvent {
 
@@ -20,27 +25,93 @@ export interface WorkspaceAccessChangeEvent {
 }
 
 
-let socketServer: Server | null = null;
+const workspaceAccessSchema = z.object({
+    workspaceId: z.string().uuid(),
+    userId: z.string().uuid()
+}).strict();
 
+const workspaceContentSchema = z.object({
+
+    workspaceId: z.string().uuid(),
+
+    change: z.discriminatedUnion('kind', [
+
+        z.object({
+            kind: z.literal('MEMBERS_CHANGED')
+        }).strict(),
+
+        z.object({
+            kind: z.literal('PROJECT_DELETED'),
+            projectId: z.string().uuid()
+        }).strict()
+    ]),
+
+    excludedUserId: z.string().uuid().optional()
+
+}).strict();
+
+type WorkspaceAccessPayload =
+    z.infer<typeof workspaceAccessSchema>;
+
+type WorkspaceContentPayload =
+    z.infer<typeof workspaceContentSchema>;
+
+let accessRelay:
+    ((payload: WorkspaceAccessPayload) => Promise<void>)
+    | undefined;
+
+let contentRelay:
+    ((payload: WorkspaceContentPayload) => Promise<void>)
+    | undefined;
 
 export const initializeWorkspaceEvents = (
-    io: Server
+    io: Server,
+    distributed = false
 ): void => {
 
-    socketServer = io;
+    accessRelay = registerClusterEvent(
+        io,
+        'cluster:workspace-access-changed',
+        workspaceAccessSchema,
+        payload => deliverWorkspaceAccessLocally(
+            io,
+            payload.workspaceId,
+            payload.userId
+        ),
+        distributed
+    );
+
+    contentRelay = registerClusterEvent(
+        io,
+        'cluster:workspace-content-changed',
+        workspaceContentSchema,
+        payload => deliverWorkspaceContentLocally(
+            io,
+            payload.workspaceId,
+            payload.change,
+            payload.excludedUserId
+        ),
+        distributed
+    );
 };
 
 
 export const publishWorkspaceAccessChange = async (
-
     workspaceId: string,
     userId: string
-
 ): Promise<void> => {
 
-    const io = socketServer;
+    await accessRelay?.({
+        workspaceId,
+        userId
+    });
+};
 
-    if (!io) return;
+const deliverWorkspaceAccessLocally = async (
+    io: Server,
+    workspaceId: string,
+    userId: string
+): Promise<void> => {
 
 
     const normalizedWorkspaceId =
@@ -91,7 +162,7 @@ export const publishWorkspaceAccessChange = async (
                 !socket.rooms.has(personalRoom) ||
                 typeof socket.data.userId !== 'string' ||
                 socket.data.userId.toLowerCase() !==
-                    normalizedUserId
+                normalizedUserId
             ) {
                 continue;
             }
@@ -174,16 +245,27 @@ type WorkspaceContentChange =
 
 
 export const publishWorkspaceContentChange = async (
-
     workspaceId: string,
     change: WorkspaceContentChange,
     excludedUserId?: string
-
 ): Promise<void> => {
 
-    const io = socketServer;
+    await contentRelay?.({
+        workspaceId,
+        change,
 
-    if (!io) return;
+        ...(excludedUserId !== undefined
+            ? { excludedUserId }
+            : {})
+    });
+};
+
+const deliverWorkspaceContentLocally = async (
+    io: Server,
+    workspaceId: string,
+    change: WorkspaceContentChange,
+    excludedUserId?: string
+): Promise<void> => {
 
 
     const normalizedWorkspaceId =
@@ -261,7 +343,7 @@ export const publishWorkspaceContentChange = async (
 
                     if (
                         memberId ===
-                            excludedUserId?.toLowerCase()
+                        excludedUserId?.toLowerCase()
                     ) {
                         continue;
                     }
@@ -288,7 +370,7 @@ export const publishWorkspaceContentChange = async (
                             !socket.rooms.has(personalRoom) ||
                             typeof socket.data.userId !== 'string' ||
                             socket.data.userId.toLowerCase() !==
-                                memberId ||
+                            memberId ||
                             !(Date.now() < socket.data.expiresAt)
                         ) {
                             continue;
@@ -343,5 +425,7 @@ export const publishWorkspaceContentChange = async (
                 ? error.message
                 : 'Unknown error'
         );
+
+        throw error;
     }
 };

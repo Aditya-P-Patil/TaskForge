@@ -103,7 +103,13 @@ export const findWorkspaceForUser = async (
             joinedAt: true,
 
             workspace: {
-                select: workspaceSelect
+
+                select: {
+
+                    ...workspaceSelect,
+
+                    taskCountRevision: true
+                }
             }
         }
     });
@@ -301,4 +307,23 @@ export const countWorkspaceTasks = async (
         }
 
     });
+};
+
+export const bumpWorkspaceTaskCountRevision = async (
+
+    workspaceId: string,
+
+    db: Prisma.TransactionClient
+
+): Promise<void> => {
+
+    await db.$executeRaw`
+
+        UPDATE workspaces
+
+        SET task_count_revision = gen_random_uuid()
+
+        WHERE id = ${workspaceId}::uuid
+
+    `;
 };

@@ -86,6 +86,8 @@ model Workspace {
   ownerId     String   @db.Uuid
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  
+  taskCountRevision String @default(dbgenerated("gen_random_uuid()")) @db.Uuid @map("task_count_revision")
 
   owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members     WorkspaceMember[]

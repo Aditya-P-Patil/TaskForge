@@ -17,6 +17,7 @@ import {
 } from './room.handlers.js';
 
 import {
+    initializeChatTypingEvents,
     registerChatTypingHandlers
 } from './chatTyping.handlers.js';
 
@@ -34,9 +35,19 @@ import {
 
 import { userRoom } from './rooms.js';
 
+import type {
+    createAdapter
+} from '@socket.io/redis-adapter';
+
 export const createSocketServer = (
-    httpServer: HttpServer
+
+    httpServer: HttpServer,
+
+    adapter?: ReturnType<typeof createAdapter>
+
 ) => {
+
+    const distributed = adapter !== undefined;
 
     const io = new Server(httpServer, {
 
@@ -56,7 +67,9 @@ export const createSocketServer = (
             );
         },
 
-        serveClient: false
+        serveClient: false,
+
+        ...(adapter ? { adapter } : {})
 
     });
 
@@ -101,6 +114,12 @@ export const createSocketServer = (
         }
     });
 
+    const publishTyping =
+        initializeChatTypingEvents(
+            io,
+            distributed
+        );
+
     // Handle authenticated connections
 
     io.on('connection', socket => {
@@ -115,7 +134,10 @@ export const createSocketServer = (
 
         registerRoomHandlers(socket);
 
-        registerChatTypingHandlers(io, socket);
+        registerChatTypingHandlers(
+            socket,
+            publishTyping
+        );
 
         let expiryTimer:
             ReturnType<typeof setTimeout> | undefined;
@@ -164,11 +186,19 @@ export const createSocketServer = (
         enforceTokenExpiry();
     });
 
-    initializeTaskEvents(io);
+    initializeTaskEvents(io, distributed);
 
-    initializeWorkspaceEvents(io);
+    initializeWorkspaceEvents(io, distributed);
 
-    initializeChatEvents(io);
+    initializeChatEvents(io, distributed);
+
+
+    console.log(
+        `[Socket.IO] Mode: ${distributed
+            ? 'Distributed Redis'
+            : 'Single server'
+        }`
+    );
 
     return io;
 };

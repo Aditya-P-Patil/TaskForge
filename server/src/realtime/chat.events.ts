@@ -1,5 +1,7 @@
 import type { Server } from 'socket.io';
 
+import { z } from 'zod';
+
 import type {
     createMessage
 } from '../modules/chat/chat.repository.js';
@@ -18,6 +20,10 @@ import {
     workspaceRoom
 } from './rooms.js';
 
+import {
+    registerClusterEvent
+} from './clusterEvents.js';
+
 
 type ChatMessageRecord = Awaited<
     ReturnType<typeof createMessage>
@@ -32,202 +38,215 @@ export type ChatMessageEvent = {
         ChatMessageRecord,
         'createdAt' | 'updatedAt'
     > & {
-
         createdAt: string;
         updatedAt: string;
     };
 };
 
 
-let socketServer: Server | null = null;
+const chatMessageSchema = z.object({
+
+    workspaceId: z.string().uuid(),
+
+    channelId: z.string().uuid(),
+
+    messageId: z.string().uuid()
+
+}).strict();
+
+
+type ChatMessagePayload =
+    z.infer<typeof chatMessageSchema>;
+
+
+let chatRelay:
+    ((payload: ChatMessagePayload) => Promise<void>)
+    | undefined;
 
 
 export const initializeChatEvents = (
-
-    io: Server
-
+    io: Server,
+    distributed = false
 ): void => {
 
-    socketServer = io;
+    chatRelay = registerClusterEvent(
+        io,
+        'cluster:chat-message-created',
+        chatMessageSchema,
+
+        payload => deliverChatMessageLocally(
+            io,
+            payload
+        ),
+
+        distributed
+    );
 };
 
 
 export const publishChatMessage = async (
-
     workspaceId: string,
-
     message: ChatMessageRecord
-
 ): Promise<void> => {
 
-    const io = socketServer;
+    await chatRelay?.({
+        workspaceId,
+        channelId: message.channelId,
+        messageId: message.id
+    });
+};
 
-    if (!io) return;
 
+const deliverChatMessageLocally = async (
+    io: Server,
+    payload: ChatMessagePayload
+): Promise<void> => {
 
-    const normalizedWorkspaceId =
-        workspaceId.toLowerCase();
+    const workspaceId =
+        payload.workspaceId.toLowerCase();
 
+    const channelId =
+        payload.channelId.toLowerCase();
 
-    const roomName = workspaceRoom(
-        normalizedWorkspaceId
-    );
+    const messageId =
+        payload.messageId.toLowerCase();
+
+    const roomName =
+        workspaceRoom(workspaceId);
 
 
     if (!io.sockets.adapter.rooms.has(roomName)) {
-
         return;
     }
 
 
-    const event: ChatMessageEvent = {
+    await workspaceRepository.withWorkspaceTransaction(
 
-        workspaceId: normalizedWorkspaceId,
+        workspaceId,
 
-        message: {
+        async tx => {
 
-            ...message,
+            const channel =
+                await chatRepository.findGeneralChannel(
+                    workspaceId,
+                    tx
+                );
 
-            createdAt: message.createdAt.toISOString(),
+            if (
+                !channel ||
+                channel.id !== channelId
+            ) {
+                return;
+            }
 
-            updatedAt: message.updatedAt.toISOString()
-        }
-    };
+
+            const message =
+                await chatRepository.findMessageById(
+                    channelId,
+                    messageId,
+                    tx
+                );
+
+            if (!message) return;
 
 
-    try {
+            const event: ChatMessageEvent = {
 
-        await workspaceRepository.withWorkspaceTransaction(
+                workspaceId,
 
-            normalizedWorkspaceId,
+                message: {
+                    ...message,
 
-            async tx => {
+                    createdAt:
+                        message.createdAt.toISOString(),
 
-                const channel =
-                    await chatRepository.findGeneralChannel(
+                    updatedAt:
+                        message.updatedAt.toISOString()
+                }
+            };
 
-                        normalizedWorkspaceId,
-                        tx
+
+            const socketIds = [
+                ...(io.sockets.adapter.rooms
+                    .get(roomName) ?? [])
+            ];
+
+
+            const authorizationCache =
+                new Map<string, boolean>();
+
+            let notifiedSockets = 0;
+
+
+            for (const socketId of socketIds) {
+
+                const socket =
+                    io.sockets.sockets.get(socketId);
+
+                if (
+                    !socket ||
+                    !socket.connected ||
+                    !socket.rooms.has(roomName) ||
+                    typeof socket.data.userId !== 'string'
+                ) {
+                    continue;
+                }
+
+
+                const userId =
+                    socket.data.userId.toLowerCase();
+
+                let authorized =
+                    authorizationCache.get(userId);
+
+
+                if (authorized === undefined) {
+
+                    const membership =
+                        await workspaceRepository.findMembership(
+                            workspaceId,
+                            userId,
+                            tx
+                        );
+
+                    authorized = Boolean(
+                        membership &&
+                        hasPermission(
+                            membership.role,
+                            'MESSAGE_VIEW'
+                        )
                     );
+
+                    authorizationCache.set(
+                        userId,
+                        authorized
+                    );
+                }
 
 
                 if (
-                    !channel ||
-                    channel.id !== message.channelId
+                    !authorized ||
+                    !socket.connected ||
+                    !socket.rooms.has(roomName) ||
+                    !(Date.now() < socket.data.expiresAt)
                 ) {
-
-                    return;
+                    continue;
                 }
 
 
-                const socketIds = [
-
-                    ...(io.sockets.adapter.rooms
-                        .get(roomName) ?? [])
-                ];
-
-
-                const authorizationCache =
-                    new Map<string, boolean>();
-
-
-                let notifiedSockets = 0;
-
-
-                for (const socketId of socketIds) {
-
-                    const socket =
-                        io.sockets.sockets.get(socketId);
-
-
-                    if (
-                        !socket ||
-                        !socket.connected ||
-                        !socket.rooms.has(roomName) ||
-                        typeof socket.data.userId !== 'string'
-                    ) {
-
-                        continue;
-                    }
-
-
-                    const userId =
-                        socket.data.userId.toLowerCase();
-
-
-                    let authorized =
-                        authorizationCache.get(userId);
-
-
-                    if (authorized === undefined) {
-
-                        const membership =
-                            await workspaceRepository.findMembership(
-
-                                normalizedWorkspaceId,
-                                userId,
-                                tx
-                            );
-
-
-                        authorized = Boolean(
-
-                            membership &&
-
-                            hasPermission(
-                                membership.role,
-                                'MESSAGE_VIEW'
-                            )
-                        );
-
-
-                        authorizationCache.set(
-                            userId,
-                            authorized
-                        );
-                    }
-
-
-                    if (
-                        !authorized ||
-                        !socket.connected ||
-                        !socket.rooms.has(roomName) ||
-                        !(Date.now() < socket.data.expiresAt)
-                    ) {
-
-                        continue;
-                    }
-
-
-                    socket.emit(
-
-                        'chat:message-created',
-
-                        event
-                    );
-
-
-                    notifiedSockets++;
-                }
-
-
-                console.log(
-
-                    `[Chat Events] Message created | ` +
-                    `Sockets notified: ${notifiedSockets}`
+                socket.emit(
+                    'chat:message-created',
+                    event
                 );
+
+                notifiedSockets++;
             }
-        );
 
-    } catch (error) {
 
-        console.error(
-
-            '[Chat Events] Publishing failed:',
-
-            error instanceof Error
-                ? error.message
-                : 'Unknown error'
-        );
-    }
+            console.log(
+                `[Chat Events] Message created | ` +
+                `Sockets notified: ${notifiedSockets}`
+            );
+        }
+    );
 };

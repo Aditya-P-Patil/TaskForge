@@ -16,6 +16,12 @@ import {
     userRoom
 } from './rooms.js';
 
+import { z } from 'zod';
+
+import {
+    registerClusterEvent
+} from './clusterEvents.js';
+
 
 export type TaskChangeKind =
     | 'CREATED'
@@ -34,34 +40,87 @@ export interface TaskChangeEvent {
 }
 
 
-let socketServer: Server | null = null;
+const taskChangeSchema = z.object({
+    workspaceId: z.string().uuid(),
+    projectId: z.string().uuid(),
+    taskId: z.string().uuid(),
+
+    kind: z.enum([
+        'CREATED',
+        'UPDATED',
+        'DELETED',
+        'ASSIGNMENT_CHANGED',
+        'STATUS_CHANGED'
+    ]),
+
+    affectedUserIds: z.array(
+        z.string().uuid()
+    ),
+
+    occurredAt: z.iso.datetime()
+}).strict();
+
+
+type TaskChangePayload =
+    z.infer<typeof taskChangeSchema>;
+
+
+let taskRelay:
+    ((payload: TaskChangePayload) => Promise<void>)
+    | undefined;
 
 
 export const initializeTaskEvents = (
-    io: Server
+    io: Server,
+    distributed = false
 ) => {
 
-    socketServer = io;
+    taskRelay = registerClusterEvent(
+        io,
+        'cluster:task-changed',
+        taskChangeSchema,
+        payload => deliverTaskChangeLocally(
+            io,
+            payload.workspaceId,
+            payload.projectId,
+            payload.taskId,
+            payload.kind,
+            payload.affectedUserIds,
+            payload.occurredAt
+        ),
+        distributed
+    );
 };
 
 
 export const publishTaskChange = async (
-
     workspaceId: string,
-
     projectId: string,
-
     taskId: string,
-
     kind: TaskChangeKind,
-
     affectedUserIds: string[] = []
-
 ): Promise<void> => {
 
-    const io = socketServer;
+    await taskRelay?.({
+        workspaceId,
+        projectId,
+        taskId,
+        kind,
+        affectedUserIds,
+        occurredAt: new Date().toISOString()
+    });
+};
 
-    if (!io) return;
+
+const deliverTaskChangeLocally = async (
+    io: Server,
+    workspaceId: string,
+    projectId: string,
+    taskId: string,
+    kind: TaskChangeKind,
+    affectedUserIds: string[],
+    occurredAt: string
+): Promise<void> => {
 
     const projectRoomName =
         projectRoom(workspaceId, projectId);
@@ -79,7 +138,7 @@ export const publishTaskChange = async (
         projectId: projectId.toLowerCase(),
         taskId,
         kind,
-        occurredAt: new Date().toISOString()
+        occurredAt
 
     };
 
@@ -333,5 +392,7 @@ export const publishTaskChange = async (
                 : 'Unknown error'
 
         );
+
+        throw error;
     }
 };

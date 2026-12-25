@@ -4,6 +4,9 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 
 import prisma from './config/database.js';
+import {
+    checkRedisHealth
+} from './config/redis.js';
 import { env } from './config/env.js';
 
 import { errorHandler } from './middleware/error.middleware.js';
@@ -70,6 +73,39 @@ app.get('/api/health/db', async (req, res) => {
             timestamp: new Date().toISOString()
         });
     }
+});
+
+app.get('/api/health/redis', async (req, res) => {
+
+    res.setHeader(
+        'Cache-Control',
+        'no-store'
+    );
+
+    const healthy = await checkRedisHealth();
+
+    if (healthy) {
+
+        res.status(200).json({
+
+            success: true,
+
+            message: 'Redis connection is healthy',
+
+            timestamp: new Date().toISOString()
+        });
+
+        return;
+    }
+
+    res.status(503).json({
+
+        success: false,
+
+        message: 'Redis connection unavailable',
+
+        timestamp: new Date().toISOString()
+    });
 });
 
 app.use('/api/auth', authRoutes);

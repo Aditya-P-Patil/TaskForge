@@ -228,11 +228,28 @@ export const deleteProject = async (
             );
 
 
-            return projectRepository.deleteProject(
-                workspaceId,
-                projectId,
-                tx
-            );
+            const deletedProject =
+
+                await projectRepository.deleteProject(
+
+                    workspaceId,
+
+                    projectId,
+
+                    tx
+                );
+
+
+            await workspaceRepository
+                .bumpWorkspaceTaskCountRevision(
+
+                    workspaceId,
+
+                    tx
+                );
+
+
+            return deletedProject;
         }
     );
 

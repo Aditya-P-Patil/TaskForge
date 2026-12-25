@@ -84,6 +84,21 @@ const messageSelect = {
 
 } as const;
 
+export const findMessageById = async (
+    channelId: string,
+    messageId: string,
+    db: Prisma.TransactionClient
+) => {
+
+    return db.message.findFirst({
+        where: {
+            id: messageId,
+            channelId
+        },
+
+        select: messageSelect
+    });
+};
 
 export const findMessageByClientId = async (
 

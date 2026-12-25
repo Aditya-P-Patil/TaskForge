@@ -21,6 +21,18 @@ import {
     canChangeMemberRole
 } from './workspace.authorization.js';
 
+import { z } from 'zod';
+
+import {
+    cacheAside
+} from '../../services/cache.service.js';
+
+import {
+    cacheKeys
+} from '../../utils/cacheKeys.js';
+
+const WORKSPACE_TASK_COUNT_TTL = 60;
+
 export const createWorkspace = async (
     userId: string,
     input: CreateWorkspaceInput
@@ -55,8 +67,11 @@ export const getUserWorkspaces = async (
 };
 
 export const getWorkspaceById = async (
+
     workspaceId: string,
+
     userId: string
+
 ) => {
 
     return workspaceRepository.withWorkspaceTransaction(
@@ -66,36 +81,72 @@ export const getWorkspaceById = async (
         async tx => {
 
             const membership =
+
                 await workspaceRepository.findWorkspaceForUser(
+
                     workspaceId,
+
                     userId,
+
                     tx
                 );
+
 
             if (!membership) {
 
                 throw new AppError(
+
                     'Workspace not found',
+
                     404,
+
                     'WORKSPACE_NOT_FOUND'
                 );
             }
 
-            const taskCount =
-                await workspaceRepository.countWorkspaceTasks(
+
+            const {
+
+                taskCountRevision,
+
+                ...workspace
+
+            } = membership.workspace;
+
+
+            const taskCount = await cacheAside({
+
+                key: cacheKeys.workspaceTaskCount(
+
                     workspaceId,
-                    tx
-                );
+
+                    taskCountRevision
+                ),
+
+                ttlSeconds: WORKSPACE_TASK_COUNT_TTL,
+
+                schema: z.number().int().nonnegative(),
+
+                loader: () =>
+
+                    workspaceRepository.countWorkspaceTasks(
+
+                        workspaceId,
+
+                        tx
+                    )
+            });
+
 
             return {
 
-                ...membership.workspace,
+                ...workspace,
 
                 role: membership.role,
+
                 joinedAt: membership.joinedAt,
 
                 taskCount
-
             };
         }
     );
