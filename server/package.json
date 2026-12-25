@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run test:env && npm run test:proxy && npm run test:logger && npm run test:errors && npm run test:auth-cookie && npm run test:origin && npm run test:access-token && npm run test:health && npm run test:http",
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
@@ -19,7 +19,19 @@
     "socket:check": "tsx src/scripts/checkSocketAdapter.ts",
     "perf:cache": "tsx src/scripts/benchmarkCache.ts",
     "perf:api": "tsx src/scripts/benchmarkApi.ts",
-    "infra:check": "npm run cache:check && npm run socket:check"
+    "infra:check": "npm run cache:check && npm run socket:check && npm run ratelimit:check",
+    "test:env": "tsx --test src/tests/env.test.ts",
+    "test:proxy": "tsx --test src/tests/proxy.test.ts",
+    "test:logger": "tsx --test src/tests/requestLogger.test.ts",
+    "test:errors": "tsx --test src/tests/errorHandler.test.ts",
+    "ratelimit:check": "tsx src/scripts/checkRateLimiter.ts",
+    "test:auth-cookie": "tsx --test src/tests/authCookie.test.ts",
+    "test:origin": "tsx --test src/tests/origin.test.ts",
+    "session:check": "tsx src/scripts/checkRefreshTokens.ts",
+    "test:access-token": "tsx --test src/tests/accessToken.test.ts",
+    "test:health": "tsx --test src/tests/health.test.ts",
+    "test:http": "tsx --test src/tests/httpServer.test.ts",
+    "jobs:start": "node dist/jobs/workspaceSummary.worker.js"
   },
   "keywords": [],
   "author": "",
@@ -40,6 +52,7 @@
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "rate-limit-redis": "^6.0.2",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
@@ -54,6 +67,14 @@
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    },
+    "prisma": {
+      "mysql2": "3.25.0"
+    }
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

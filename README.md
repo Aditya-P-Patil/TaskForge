@@ -273,3 +273,42 @@ Archived projects can be restored to PLANNING.
 - Overdue and unassigned task monitoring.
 - Workspace-wide task counts.
 - Transaction-based authorization and data consistency.
+
+## Security and Production Hardening
+
+TaskForge implements layered application security,
+distributed rate limiting, structured logging,
+transactional refresh token rotation, health monitoring
+and graceful shutdown.
+
+### Project Verification
+
+Run the complete project verification workflow:
+
+```bash
+npm run verify
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+### Backend Execution
+
+```bash
+npm start --prefix server
+```
+
+### Background Worker Execution
+
+```bash
+npm run jobs:start --prefix server
+```
+
+### Security Documentation
+
+See [Security and Production Hardening](docs/security-hardening.md)
+for detailed security controls, operational behavior and
+deployment requirements.

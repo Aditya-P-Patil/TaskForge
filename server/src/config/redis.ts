@@ -2,6 +2,8 @@ import { Redis } from 'ioredis';
 
 import { env } from './env.js';
 
+import { logger } from '../utils/logger.js';
+
 
 const redis = env.REDIS_URL
 
@@ -41,8 +43,9 @@ if (redis) {
 
     redis.on('ready', () => {
 
-        console.log(
-            'Redis connected successfully'
+        logger(
+            'info',
+            'redis.cache.connected'
         );
     });
 
@@ -55,8 +58,9 @@ if (redis) {
 
             lastErrorLoggedAt = now;
 
-            console.warn(
-                '[Redis] Connection error. Redis may be unavailable.'
+            logger(
+                'warn',
+                'redis.cache.connection_error'
             );
         }
     });
@@ -67,8 +71,9 @@ export const connectRedis = (): void => {
 
     if (!redis) {
 
-        console.warn(
-            '[Redis] REDIS_URL not configured. Redis disabled.'
+        logger(
+            'warn',
+            'redis.cache.disabled'
         );
 
         return;
@@ -83,8 +88,12 @@ export const connectRedis = (): void => {
 
     void redis.connect().catch(() => {
 
-        console.warn(
-            '[Redis] Initial connection failed. Reconnection will be attempted.'
+        logger(
+            'warn',
+            'redis.cache.initial_connection_failed',
+            {
+                reconnecting: true
+            }
         );
     });
 };
@@ -98,8 +107,9 @@ export const disconnectRedis = (): void => {
     redis.disconnect();
 
 
-    console.log(
-        'Redis connection closed'
+    logger(
+        'info',
+        'redis.cache.disconnected'
     );
 };
 

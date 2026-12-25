@@ -27,16 +27,38 @@ import myTaskRoutes from './modules/tasks/myTask.routes.js';
 
 import chatRoutes from './modules/chat/chat.routes.js';
 
+import healthRoutes from './modules/health/health.routes.js';
+
+import {
+    configureTrustProxy
+} from './config/http.js';
+
+import {
+    requestLogger
+} from './middleware/requestLogger.middleware.js';
+
+import { logger } from './utils/logger.js';
+
 const app = express();
 
+configureTrustProxy(
+    app,
+    env.TRUSTED_PROXY_IP
+);
+
 app.disable('x-powered-by');
+
+app.use(requestLogger);
 
 app.use(helmet());
 
 app.use(cors({
     origin: env.CLIENT_URL,
-    credentials: true
+    credentials: true,
+    exposedHeaders: ['X-Request-Id']
 }));
+
+app.use('/health', healthRoutes);
 
 app.use('/api', apiLimiter);
 
@@ -64,8 +86,18 @@ app.get('/api/health/db', async (req, res) => {
             timestamp: new Date().toISOString()
         });
 
-    } catch (error) {
-        console.error('Database health check failed:', error);
+    } catch {
+
+        logger(
+            'error',
+            'database.health.failed',
+            {
+                requestId:
+                    typeof res.locals.requestId === 'string'
+                        ? res.locals.requestId
+                        : null
+            }
+        );
 
         res.status(503).json({
             success: false,

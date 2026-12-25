@@ -44,6 +44,14 @@ import {
 
 import { env } from '../config/env.js';
 
+import {
+    logger,
+    exitLogger
+} from '../utils/logger.js';
+
+import {
+    getSafeErrorCode
+} from '../utils/safeErrorCode.js';
 
 const startWorker = async () => {
 
@@ -69,12 +77,17 @@ const startWorker = async () => {
             const attempt = job.attemptsMade + 1;
 
 
-            console.log(
+            logger('info', 'worker.job.processing', {
 
-                `[Worker] Processing job ${job.id} ` +
+                jobId: job.id ?? null,
 
-                `(attempt ${attempt})`
-            );
+                jobName: job.name,
+
+                attempt,
+
+                maxAttempts: job.opts.attempts ?? 1
+
+            });
 
 
             if (job.name === RETRY_PROBE_JOB) {
@@ -153,52 +166,59 @@ const startWorker = async () => {
 
     worker.on('ready', () => {
 
-        console.log(
-            '[Worker] Workspace summary worker ready'
-        );
+        logger('info', 'worker.ready', {
+
+            queue: WORKSPACE_SUMMARY_QUEUE,
+
+            concurrency: 2
+
+        });
+
     });
 
 
-    worker.on('completed', (job, result) => {
+    worker.on('completed', job => {
 
-        console.log(
-            `[Worker] Job ${job.id} completed`
-        );
+        logger('info', 'worker.job.completed', {
 
-        console.log(
-            '[Worker] Result:',
-            result
-        );
+            jobId: job.id ?? null,
+
+            jobName: job.name,
+
+            attemptsMade: job.attemptsMade
+
+        });
+
     });
 
 
     worker.on('failed', (job, error) => {
 
-        console.error(
+        logger('warn', 'worker.job.failed', {
 
-            `[Worker] Job ${job?.id ?? 'unknown'} ` +
+            jobId: job?.id ?? null,
 
-            `attempt failed: ${error.message}`
-        );
+            jobName: job?.name ?? null,
 
+            attemptsMade: job?.attemptsMade ?? 0,
 
-        if (job) {
+            maxAttempts: job?.opts.attempts ?? 1,
 
-            console.log(
+            errorCode: getSafeErrorCode(error)
 
-                `[Worker] Attempts made: ${job.attemptsMade}` +
+        });
 
-                `/${job.opts.attempts ?? 1}`
-            );
-        }
     });
 
 
-    worker.on('error', () => {
+    worker.on('error', error => {
 
-        console.error(
-            '[Worker] Background worker error'
-        );
+        logger('error', 'worker.error', {
+
+            errorCode: getSafeErrorCode(error)
+
+        });
+
     });
 
 
@@ -206,9 +226,7 @@ const startWorker = async () => {
 
 
     const shutdown = async (
-
         exitCode = 0
-
     ) => {
 
         if (shuttingDown) return;
@@ -216,36 +234,37 @@ const startWorker = async () => {
         shuttingDown = true;
 
 
-        console.log(
-            '[Worker] Graceful shutdown started'
-        );
+        logger('info', 'worker.shutdown.started');
 
 
         const timeout = setTimeout(() => {
 
-            console.error(
-                '[Worker] Shutdown timeout exceeded'
+            exitLogger(
+                'error',
+                'worker.shutdown.timeout',
+                {
+                    exitCode: 1
+                }
             );
 
             process.exit(1);
 
-        }, 15000);
+        }, 15_000);
 
 
         try {
 
             await worker.close();
 
-            console.log(
-                '[Worker] BullMQ worker closed'
-            );
+            logger('info', 'worker.closed');
 
         } catch (error) {
 
-            console.error(
-                '[Worker] Shutdown failed:',
-                error
-            );
+            logger('error', 'worker.shutdown.failed', {
+
+                errorCode: getSafeErrorCode(error)
+
+            });
 
             exitCode = 1;
 
@@ -256,53 +275,87 @@ const startWorker = async () => {
 
             await disconnectDatabase().catch(error => {
 
-                console.error(error);
+                logger(
+                    'error',
+                    'worker.database.disconnect_failed',
+                    {
+                        errorCode: getSafeErrorCode(error)
+                    }
+                );
 
                 exitCode = 1;
+
             });
 
 
             clearTimeout(timeout);
 
+
+            logger('info', 'worker.shutdown.completed', {
+
+                exitCode
+
+            });
+
+
             process.exitCode = exitCode;
+
         }
+
     };
 
 
     process.once('SIGINT', () => {
 
         void shutdown();
+
     });
 
 
     process.once('SIGTERM', () => {
 
         void shutdown();
+
     });
 
 
-    void worker.run().catch(() => {
+    void worker.run().catch(error => {
 
-        console.error(
-            '[Worker] Worker execution stopped unexpectedly'
-        );
+        logger('error', 'worker.execution.failed', {
+
+            errorCode: getSafeErrorCode(error)
+
+        });
 
         void shutdown(1);
+
     });
+
 };
 
 
 startWorker().catch(async error => {
 
-    console.error(
-        '[Worker] Failed to start:',
-        error
-    );
+    exitLogger('error', 'worker.startup.failed', {
+
+        errorCode: getSafeErrorCode(error)
+
+    });
 
 
-    await disconnectDatabase()
-        .catch(console.error);
+    await disconnectDatabase().catch(error => {
+
+        exitLogger(
+            'error',
+            'worker.database.disconnect_failed',
+            {
+                errorCode: getSafeErrorCode(error)
+            }
+        );
+
+    });
 
 
     process.exit(1);
+
 });

@@ -1,30 +1,18 @@
-import type { Response, CookieOptions } from 'express';
 import { env } from '../config/env.js';
 
-export const REFRESH_COOKIE_NAME = 'taskforge_refresh';
+import {
+    createRefreshCookieHelpers
+} from './cookie.policy.js';
 
-const cookieOptions: CookieOptions = {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/api/auth'
-};
+export {
+    REFRESH_COOKIE_NAME
+} from './cookie.policy.js';
 
-export const setRefreshTokenCookie = (
-    res: Response,
-    token: string
-) => {
-    res.cookie(REFRESH_COOKIE_NAME, token, {
-        ...cookieOptions,
-        maxAge: env.REFRESH_TOKEN_EXPIRES_IN * 1000
-    });
-};
+export const {
+    setRefreshTokenCookie,
+    clearRefreshTokenCookie
+} = createRefreshCookieHelpers(
+    env.NODE_ENV === 'production',
 
-export const clearRefreshTokenCookie = (
-    res: Response
-) => {
-    res.clearCookie(
-        REFRESH_COOKIE_NAME,
-        cookieOptions
-    );
-};
+    env.REFRESH_TOKEN_EXPIRES_IN
+);

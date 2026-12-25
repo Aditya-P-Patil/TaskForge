@@ -4,6 +4,7 @@ import { createAdapter } from '@socket.io/redis-adapter';
 
 import { env } from './env.js';
 
+import { logger } from '../utils/logger.js';
 
 export const createSocketRedisAdapter = async (
     key = 'taskforge:socket:v1'
@@ -44,8 +45,12 @@ export const createSocketRedisAdapter = async (
 
         connection.on('error', () => {
 
-            console.error(
-                `[Socket Redis] ${role} connection error`
+            logger(
+                'error',
+                'redis.socket.connection_error',
+                {
+                    role
+                }
             );
         });
 
@@ -115,8 +120,9 @@ export const createSocketRedisAdapter = async (
                 clearInterval(heartbeatTimer);
             }
 
-            console.error(
-                '[Socket Redis] Distributed adapter unavailable'
+            logger(
+                'error',
+                'redis.socket.unavailable'
             );
 
             onUnavailable();
@@ -182,8 +188,9 @@ export const createSocketRedisAdapter = async (
 
         subClient.disconnect();
 
-        console.log(
-            '[Socket Redis] Adapter connections closed'
+        logger(
+            'info',
+            'redis.socket.disconnected'
         );
     };
 
@@ -220,8 +227,9 @@ export const createSocketRedisAdapter = async (
         );
 
 
-        console.log(
-            '[Socket Redis] Publisher and subscriber connected'
+        logger(
+            'info',
+            'redis.socket.connected'
         );
 
 

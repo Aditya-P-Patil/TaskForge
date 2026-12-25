@@ -1,4 +1,6 @@
-import { createServer } from 'node:http';
+import {
+    createHttpServer
+} from './config/httpServer.js';
 
 import app from './app.js';
 
@@ -22,6 +24,24 @@ import {
     createSocketServer
 } from './realtime/socket.js';
 
+import {
+    logger,
+    exitLogger
+} from './utils/logger.js';
+
+import {
+    getSafeErrorCode
+} from './utils/safeErrorCode.js';
+
+import {
+    initializeRateLimiters,
+    closeRateLimiters
+} from './middleware/rateLimit.middleware.js';
+
+import {
+    markServerReady,
+    markServerNotReady
+} from './modules/health/health.routes.js';
 
 const PORT = env.PORT;
 
@@ -40,23 +60,48 @@ const startServer = async () => {
         ReturnType<typeof createSocketServer>
         | undefined;
 
+    let startupStage = 'initialization';
+
 
     try {
 
+        logger('info', 'server.starting', {
+
+            port: PORT,
+
+            environment: env.NODE_ENV,
+
+            distributedMode:
+                env.SOCKET_REDIS_ADAPTER_ENABLED
+        });
+
+
+        startupStage = 'database_connection';
+
         await connectDatabase();
+
+
+        startupStage = 'cache_initialization';
 
         connectRedis();
 
+        startupStage = 'rate_limit_initialization';
+
+        await initializeRateLimiters();
+
 
         if (env.SOCKET_REDIS_ADAPTER_ENABLED) {
+
+            startupStage = 'redis_adapter_connection';
 
             socketRedis =
                 await createSocketRedisAdapter();
         }
 
 
-        const server = createServer(app);
+        startupStage = 'socket_initialization';
 
+        const server = createHttpServer(app);
 
         const socketServer = createSocketServer(
             server,
@@ -71,6 +116,8 @@ const startServer = async () => {
 
         if (socketRedis) {
 
+            startupStage = 'redis_adapter_verification';
+
             await socketRedis.verifyConnections();
 
 
@@ -78,17 +125,24 @@ const startServer = async () => {
 
                 if (shuttingDown) return;
 
-                console.error(
-                    '[Server] Required Redis adapter unavailable'
-                );
+                markServerNotReady();
 
-                console.error(
-                    '[Server] Exiting to prevent incomplete distributed operation'
+                exitLogger(
+                    'error',
+                    'server.distributed_adapter_unavailable',
+                    {
+                        action: 'terminate_process',
+
+                        exitCode: 1
+                    }
                 );
 
                 process.exit(1);
             });
         }
+
+
+        startupStage = 'http_listen';
 
 
         await new Promise<void>((resolve, reject) => {
@@ -103,14 +157,26 @@ const startServer = async () => {
             });
         });
 
-
-        console.log(
-            `TaskForge server running on port ${PORT}`
+        markServerReady(
+            socketRedis?.verifyConnections
         );
 
-        console.log(
-            'Socket.IO server initialized'
-        );
+        logger('info', 'server.started', {
+
+            port: PORT,
+
+            environment: env.NODE_ENV,
+
+            distributedMode:
+                env.SOCKET_REDIS_ADAPTER_ENABLED
+        });
+
+
+        logger('info', 'socket.initialized', {
+
+            distributedMode:
+                env.SOCKET_REDIS_ADAPTER_ENABLED
+        });
 
 
         const shutdown = async (
@@ -121,14 +187,27 @@ const startServer = async () => {
 
             shuttingDown = true;
 
+            markServerNotReady();
 
-            console.log(
-                `${signal} received. Shutting down...`
-            );
+
+            logger('info', 'server.shutdown.started', {
+
+                signal
+            });
 
 
             const timeout = setTimeout(() => {
+
+                exitLogger(
+                    'error',
+                    'server.shutdown.timeout',
+                    {
+                        exitCode: 1
+                    }
+                );
+
                 process.exit(1);
+
             }, 10000);
 
 
@@ -139,15 +218,13 @@ const startServer = async () => {
 
                 await socketServer.close();
 
-                console.log(
-                    'Socket.IO server closed'
-                );
+                logger('info', 'socket.closed');
 
-            } catch (error) {
+            } catch {
 
-                console.error(
-                    'Socket.IO shutdown failed:',
-                    error
+                logger(
+                    'error',
+                    'socket.shutdown_failed'
                 );
 
                 exitCode = 1;
@@ -156,23 +233,43 @@ const startServer = async () => {
 
                 socketRedis?.close();
 
+                closeRateLimiters();
+
                 disconnectRedis();
+
 
                 try {
 
                     await disconnectDatabase();
 
-                } catch (error) {
+                } catch {
 
-                    console.error(
-                        'Database shutdown failed:',
-                        error
+                    logger(
+                        'error',
+                        'database.shutdown_failed'
                     );
 
                     exitCode = 1;
                 }
 
+
                 clearTimeout(timeout);
+
+
+                exitLogger(
+
+                    exitCode === 0
+                        ? 'info'
+                        : 'error',
+
+                    'server.shutdown.completed',
+
+                    {
+                        signal,
+                        exitCode
+                    }
+                );
+
 
                 process.exit(exitCode);
             }
@@ -180,34 +277,67 @@ const startServer = async () => {
 
 
         process.once('SIGINT', () => {
+
             void shutdown('SIGINT');
         });
 
 
         process.once('SIGTERM', () => {
+
             void shutdown('SIGTERM');
         });
 
     } catch (error) {
 
-        console.error(
-            'Failed to start TaskForge:',
-            error
-        );
+        markServerNotReady();
+
+        logger('error', 'server.startup_failed', {
+
+            stage: startupStage,
+
+            causeCode:
+                getSafeErrorCode(error)
+        });
 
 
         if (io) {
-            await io.close().catch(console.error);
+
+            await io.close().catch(() => {
+
+                logger(
+                    'error',
+                    'socket.shutdown_failed'
+                );
+            });
         }
 
 
         socketRedis?.close();
 
+        closeRateLimiters();
+
         disconnectRedis();
 
 
         await disconnectDatabase()
-            .catch(console.error);
+            .catch(() => {
+
+                logger(
+                    'error',
+                    'database.shutdown_failed'
+                );
+            });
+
+
+        exitLogger('error', 'server.terminated', {
+
+            stage: startupStage,
+
+            causeCode:
+                getSafeErrorCode(error),
+
+            exitCode: 1
+        });
 
 
         process.exit(1);
