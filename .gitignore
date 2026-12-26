@@ -30,3 +30,7 @@ Thumbs.db
 
 # Generated Prisma client
 server/src/generated/prisma/
+
+# Docker environment configuration
+.env.docker
+!.env.docker.example

@@ -1,3 +1,15 @@
+import express from 'express';
+
+import prisma from '../config/database.js';
+
+import {
+    createHttpServer
+} from '../config/httpServer.js';
+
+import {
+    createHealthRouter
+} from '../modules/health/health.policy.js';
+
 import {
 
     Worker,
@@ -224,6 +236,50 @@ const startWorker = async () => {
 
     let shuttingDown = false;
 
+    const healthApp = express();
+
+    healthApp.disable('x-powered-by');
+
+    healthApp.use('/health', createHealthRouter({
+
+        isAcceptingTraffic: () =>
+            !shuttingDown &&
+            worker.isRunning() &&
+            !worker.isPaused(),
+
+        checks: [
+
+            async () => {
+
+                await prisma.$queryRaw`SELECT 1`;
+
+                return true;
+            },
+
+            async () => {
+
+                if (connection.status !== 'ready') {
+                    return false;
+                }
+
+                const response = await connection.ping();
+
+                return (
+                    response === 'PONG' &&
+                    connection.status === 'ready'
+                );
+            }
+        ],
+
+        timeoutMs: 2000
+    }));
+
+
+    const healthServer =
+        env.WORKER_HEALTH_PORT !== undefined
+            ? createHttpServer(healthApp)
+            : undefined;
+
 
     const shutdown = async (
         exitCode = 0
@@ -232,6 +288,10 @@ const startWorker = async () => {
         if (shuttingDown) return;
 
         shuttingDown = true;
+
+        healthServer?.close();
+
+        healthServer?.closeAllConnections();
 
 
         logger('info', 'worker.shutdown.started');
@@ -318,6 +378,27 @@ const startWorker = async () => {
 
     });
 
+    const workerHealthPort = env.WORKER_HEALTH_PORT;
+
+    if (healthServer && workerHealthPort !== undefined) {
+        healthServer.on('error', error => {
+            logger('error', 'worker.health.failed', {
+                errorCode: getSafeErrorCode(error)
+            });
+
+            void shutdown(1);
+        });
+
+        healthServer.listen(
+            workerHealthPort,
+            '127.0.0.1',
+            () => {
+                logger('info', 'worker.health.started', {
+                    port: workerHealthPort
+                });
+            }
+        );
+    }
 
     void worker.run().catch(error => {
 

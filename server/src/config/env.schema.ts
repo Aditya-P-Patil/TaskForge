@@ -36,6 +36,12 @@ export const envSchema = z.object({
         .max(65535)
         .default(5000),
 
+    WORKER_HEALTH_PORT: z.coerce.number()
+        .int()
+        .min(1)
+        .max(65535)
+        .optional(),
+
     TRUSTED_PROXY_IP: z.string()
         .refine(
             value => isIP(value) !== 0,

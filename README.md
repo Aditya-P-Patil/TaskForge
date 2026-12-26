@@ -312,3 +312,70 @@ npm run jobs:start --prefix server
 See [Security and Production Hardening](docs/security-hardening.md)
 for detailed security controls, operational behavior and
 deployment requirements.
+
+## Docker and Containerized Infrastructure
+
+TaskForge supports a complete Docker-based environment
+containing six services:
+
+- React frontend served through Nginx
+- Express REST API and Socket.IO
+- BullMQ background worker
+- PostgreSQL
+- Redis
+- Prisma migration service
+
+### Infrastructure Highlights
+
+- Multi-stage Docker image builds
+- Internal network isolation
+- Persistent database and Redis volumes
+- Nginx reverse proxy
+- WebSocket support
+- Restricted trusted proxy configuration
+- Non-root application containers
+- Read-only application filesystems
+- Container health monitoring
+- Graceful shutdown
+- Docker log rotation
+
+See the [Docker Infrastructure Guide](docs/docker.md)
+for setup instructions and operational commands.
+
+### Automated Verification
+
+```bash
+npm run verify
+npm run verify:docker
+```
+
+The first command verifies the application source code.
+
+The second command tests the running Docker infrastructure,
+including HTTP APIs, WebSocket transport, readiness checks
+and background job processing.
+
+## Continuous Integration
+
+TaskForge uses GitHub Actions to automate:
+
+- Frontend linting
+- Backend automated testing
+- TypeScript compilation
+- Application builds
+- Dependency security audits
+- Docker image builds
+- Database migrations
+- Container integration testing
+- Automated infrastructure cleanup
+
+The CI pipeline runs in an isolated Linux environment
+using temporary credentials and disposable infrastructure.
+
+## Deployment Status
+
+The application currently supports native local
+development and containerized local integration testing.
+
+Public production deployment is planned separately,
+including HTTPS and production infrastructure configuration.
